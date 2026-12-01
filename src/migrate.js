@@ -48,6 +48,14 @@ q("SELECT m.id,m.name FROM machines m JOIN workplaces w ON w.id=m.workplace_id W
 if(!cols('users').includes('mods'))ex('ALTER TABLE users ADD COLUMN mods TEXT');
 db.exec(`CREATE TABLE IF NOT EXISTS flat_rows(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,shift TEXT NOT NULL CHECK(shift IN('A','B')),workplace_id INTEGER NOT NULL,operator TEXT NOT NULL,section TEXT NOT NULL,unit REAL NOT NULL,cl REAL NOT NULL,pcs REAL NOT NULL,wt REAL NOT NULL DEFAULT 0,opv REAL NOT NULL DEFAULT 0,fin INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS flat_k ON flat_rows(date,shift,workplace_id,operator)`);
 db.exec(`CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY AUTOINCREMENT,text TEXT NOT NULL,photo TEXT,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','ongoing','completed')),created_by TEXT NOT NULL,at TEXT NOT NULL,done_at TEXT)`);
-
+const dFresh=!q1("SELECT 1 x FROM sqlite_master WHERE name='disp_entries'");
+db.exec(`CREATE TABLE IF NOT EXISTS disp_customers(abbr TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS disp_items(name TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS disp_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,cat TEXT NOT NULL CHECK(cat IN('Industrial','Formwork','Commercial')),unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','pcs')),cust TEXT NOT NULL,bundles REAL NOT NULL DEFAULT 0 CHECK(bundles>=0),qty REAL NOT NULL CHECK(qty>=0),gross REAL NOT NULL DEFAULT 0,tare REAL NOT NULL DEFAULT 0,net REAL NOT NULL DEFAULT 0,entered_by TEXT NOT NULL,entered_at TEXT);
+CREATE INDEX IF NOT EXISTS disp_e_d ON disp_entries(date);
+CREATE TABLE IF NOT EXISTS disp_bal(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,item TEXT NOT NULL,pcs INTEGER NOT NULL CHECK(pcs>=0),doc TEXT,entered_by TEXT NOT NULL,entered_at TEXT);
+CREATE INDEX IF NOT EXISTS disp_b_d ON disp_bal(date)`);
+// one-time: admins/HODs who already have saved module ticks also get Dispatches
+if(dFresh)q("SELECT id,mods FROM users WHERE mods IS NOT NULL AND role IN('admin','hod')").forEach(u=>{const c=String(u.mods).split(',').filter(Boolean);if(!c.includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',[...c,'disp'].join(','),u.id)});
 }
 module.exports=migrate;
