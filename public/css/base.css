@@ -3,7 +3,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15171b;--card:#1f2227;--ink:#eceae5;--mut:#9a9da4;--line:#2f333a;--pri:#d9b36c;--onpri:#15171b;--acc:#d9b36c;--r:#ff8072;--g:#4cc98a;--rt:#3a1f22;--gt:#16342a}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#15171b;--card:#1f2227;--ink:#eceae5;--mut:#9a9da4;--line:#2f333a;--pri:#d9b36c;--onpri:#15171b;--acc:#d9b36c;--r:#ff8072;--g:#4cc98a;--rt:#3a1f22;--gt:#16342a}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Plus Jakarta Sans","Noto Sans Devnagari",system-ui,sans-serif}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .bar{max-width:1150px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}.sp{flex:1}
 .wm{height:40px;background:#fff;border-radius:8px;padding:3px 8px}

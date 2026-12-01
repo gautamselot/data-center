@@ -57,5 +57,6 @@ CREATE TABLE IF NOT EXISTS disp_bal(id INTEGER PRIMARY KEY AUTOINCREMENT,date TE
 CREATE INDEX IF NOT EXISTS disp_b_d ON disp_bal(date)`);
 // one-time: admins/HODs who already have saved module ticks also get Dispatches
 if(dFresh)q("SELECT id,mods FROM users WHERE mods IS NOT NULL AND role IN('admin','hod')").forEach(u=>{const c=String(u.mods).split(',').filter(Boolean);if(!c.includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',[...c,'disp'].join(','),u.id)});
+if(!cols('users').includes('lang'))ex("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'");
 }
 module.exports=migrate;
