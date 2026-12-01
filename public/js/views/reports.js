@@ -25,6 +25,7 @@
 .rp-p tr.ft td:first-child{background-color:var(--bg)}
 .rp-c td:last-child{font-weight:800}
 .rp-c th:not(:first-child),.rp-c td:not(:first-child){min-width:72px}
+.rp-mo{display:flex;gap:8px}.rp-mo input{flex:1;text-align:center;font-weight:700}.rp-mo .btn{min-width:48px;padding:0;font-size:20px}
 @media(max-width:640px){
 .rp-ctl{grid-template-columns:1fr 1fr;gap:10px}.rp-ctl>div:first-child,.rp-ctl>div:last-child:nth-child(2){grid-column:1/-1}
 .rp-act .btn{flex:1}
@@ -32,6 +33,9 @@
 .rp-t{font-size:12px}.rp-t th,.rp-t td{padding:6px 7px}
 .rp-fit .rp-t{table-layout:fixed;font-size:11px}.rp-fit .rp-t th,.rp-fit .rp-t td{padding:6px 3px}
 .rp-fit .rp-t th{font-size:10.5px}.rp-fit .rp-t th:nth-child(1){width:16%}.rp-fit .rp-t th:nth-child(2){width:10%}.rp-fit .rp-t th:last-child{width:16%}
+.rp-sc.rp-fit{overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+.rp-fit .rp-t tr.ft td{font-size:10px;font-weight:700;padding:8px 2px;border-top:1px solid var(--line)}
+.rp-fit .rp-t tr.ft:last-child td{font-size:10.5px;font-weight:800}
 .rp-c th:not(:first-child),.rp-c td:not(:first-child){min-width:0}
 
 }`;document.head.appendChild(s)})();
@@ -39,11 +43,13 @@ const rpCell=(c,t='td')=>`<${t}${c.c?` class="${c.c}"`:''}${c.s?` colspan="${c.s
 const rpTbl=(M,rc=[])=>`<table class="rp-t rp-p${M.cls?' rp-c':''}"><thead><tr>${M.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r,i)=>`<tr${rc[i]?` class="${rc[i]}"`:''}>${r.map(c=>rpCell(c)).join('')}</tr>`).join('')}${M.foot.map(r=>`<tr class="ft">${r.map(c=>rpCell(c)).join('')}</tr>`).join('')}</tbody></table>`;
 const repV=m=>{S.rt=m;const c=m=='c',ps=S.u.role=='admin'?PID:S.u.pr;if(!c&&!ps.includes(S.rp))S.rp=ps[0]||S.rp;
  const none=!c&&!ps.length,M=none?null:curModel(),sel=c?PID:[S.rp],rc=mdays(S.mo).map(d=>d==TD?'rp-today':d>TD?'rp-fut':sel.every(p=>tg(d,p)==0)?'rp-off':'');
+ const act=none?'':'<div class="rp-act"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div>',
+ mi=c?`<div class="rp-mo"><button class="btn s" onclick="rpMo(-1)" aria-label="Previous month">‹</button><input type="month" value="${S.mo}" onchange="S.mo=this.value||S.mo;draw()"><button class="btn s" onclick="rpMo(1)" aria-label="Next month">›</button></div>`:`<input type="month" value="${S.mo}" onchange="S.mo=this.value||S.mo;draw()">`;
  setTimeout(rpTop,0);return `<h1>${c?'Press report':'Press wise report'}</h1><p class="sub">Output is green when the target is met and red when it is not.</p>
  <div class="card"><div class="rp-ctl">${c?'':`<div><label style="margin-top:0">Press</label><select onchange="S.rp=this.value;draw()">${ps.map(x=>`<option value="${x}" ${x==S.rp?'selected':''}>${pl(x)}</option>`).join('')}</select></div>`}
- <div><label style="margin-top:0">Month</label><input type="month" value="${S.mo}" onchange="S.mo=this.value||S.mo;draw()"></div></div>
- ${none?'':'<div class="rp-act"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div>'}</div>
- ${none?'<p class="sub" style="margin-top:12px">No presses are assigned to you. Ask an admin.</p>':`<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p></div><div class="rp-sc${c?' rp-fit':''}">${rpTbl(M)}</div></div>`}`};
+ <div><label style="margin-top:0">Month</label>${mi}</div></div>${c?'':act}</div>
+ ${none?'<p class="sub" style="margin-top:12px">No presses are assigned to you. Ask an admin.</p>':`<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p></div><div class="rp-sc${c?' rp-fit':''}">${rpTbl(M)}</div></div>`}${c?act:''}`};
+function rpMo(n){const[y,m]=S.mo.split('-').map(Number);S.mo=iso(new Date(y,m-1+n,1)).slice(0,7);draw()}
 V.rep=()=>repV('p');V.crep=()=>repV('c');
 // Scrollbar above the table, kept in sync with the one inside the box. Hidden when the table fits.
 function rpTop(){const sc=document.querySelector('.rp-sc');if(!sc)return;
