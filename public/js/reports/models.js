@@ -1,10 +1,10 @@
 // Report tables as data (rows/foot) for the screen, Excel and print: pressModel (one press) and cumModel (all presses).
 const cell=(c,t='td')=>`<${t} class="${c.c||''}"${c.s?` colspan="${c.s}"`:''}>${c.v}</${t}>`;
 const tbl=M=>`<div class="tw ${M.cls||''}"><table class="${M.cls||''}"><tr>${M.head.map(h=>`<th>${h}</th>`).join('')}</tr>${M.rows.map(r=>`<tr>${r.map(c=>cell(c)).join('')}</tr>`).join('')}${M.foot.map(r=>`<tr class="ft">${r.map(c=>cell(c)).join('')}</tr>`).join('')}</table></div>`;
-function pressModel(p,mo){const H=['Date','Day','Target (t)','Input (t)','Output (t)','Rec %','Running Hrs','Die Change','Power Failure','Manpower Short.','Logs Short.','Breakdown','No Orders','Other','Total Hrs','Head Count','Dies Used','Open Orders Run'],K=HF;
+function pressModel(p,mo){const H=['Date','Day','Target (t)','Input (t)','Output (t)','Rec %','Running Hrs','Die Change','Power Failure','Manpower Short.','Logs Short.','Breakdown','No Orders','Other','Weekly Off','Head Count','Dies Used','Open Orders Run'],K=[...HF,'wo'];
  let ti=0,to=0,tt=0,tm=0;const sm=Array(12).fill(0),bl=n=>Array(n).fill(0).map(()=>C(''));
  const rows=mdays(mo).map(d=>{const e=E(d,p),t=tg(d,p);tm+=t;if(!e)return[C(fd(d)),C(DN[dow(d)]),N(t),...bl(15)];
-  const i=R2(val(e,'inp')/1000),o=R2(val(e,'out')/1000),hs=K.map(k=>val(e,k)),th=hs.reduce((a,b)=>a+b,0),x=[...hs,th,val(e,'hc'),val(e,'dies'),val(e,'ord')];ti+=i;to+=o;tt+=t;x.forEach((v,j)=>sm[j]+=v);
+  const i=R2(val(e,'inp')/1000),o=R2(val(e,'out')/1000),hs=K.map(k=>val(e,k)),x=[...hs,val(e,'hc'),val(e,'dies'),val(e,'ord')];ti+=i;to+=o;tt+=t;x.forEach((v,j)=>sm[j]+=v);
   return[C(fd(d)),C(DN[dow(d)]),N(t),N(i),{...N(o),c:col(o,t)},C(i?R2(o/i*100)+'%':'-'),...x.map((v,j)=>j<9?Hc(v):N(v))]});
  const pc=tm?Math.floor(to/tm*100):0;
  return{title:'Press report: '+pl(p),sub:mlab(mo)+' · output in tons · green = target met, red = not met',head:H,rows,foot:[[C('Total (reported days)'),C(''),N(tt),N(ti),{...N(to),c:col(to,tt)},C(ti?R2(to/ti*100)+'%':'-'),...sm.map((v,j)=>j<9?Hc(v):N(v))],[C('Monthly target'),C(''),N(tm),...bl(15)],[C('Achieved of monthly target'),C(''),C(''),C(''),{v:pc+'%',c:col(pc,100)},...bl(13)]]}}
