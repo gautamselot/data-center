@@ -6,7 +6,7 @@
 .rp-act{display:flex;gap:8px;margin-top:12px}
 .rp-card{padding:0;margin-top:12px;overflow:hidden;border-radius:14px}
 .rp-hd{padding:14px 16px 4px}.rp-hd b{font-size:16px}.rp-hd .sub{margin:3px 0 12px;font-size:13px}
-.rp-sc{overflow-x:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}.rp-sc.rp-fit{overflow:visible}
+.rp-sc{overflow:auto;max-height:calc(100dvh - 240px);-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}
 .rp-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 .rp-t th,.rp-t td{padding:6px 10px;text-align:right;white-space:nowrap;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .rp-t tr:last-child td{border-bottom:0}
@@ -39,9 +39,16 @@ const rpCell=(c,t='td')=>`<${t}${c.c?` class="${c.c}"`:''}${c.s?` colspan="${c.s
 const rpTbl=(M,rc=[])=>`<table class="rp-t rp-p${M.cls?' rp-c':''}"><thead><tr>${M.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r,i)=>`<tr${rc[i]?` class="${rc[i]}"`:''}>${r.map(c=>rpCell(c)).join('')}</tr>`).join('')}${M.foot.map(r=>`<tr class="ft">${r.map(c=>rpCell(c)).join('')}</tr>`).join('')}</tbody></table>`;
 const repV=m=>{S.rt=m;const c=m=='c',ps=S.u.role=='admin'?PID:S.u.pr;if(!c&&!ps.includes(S.rp))S.rp=ps[0]||S.rp;
  const none=!c&&!ps.length,M=none?null:curModel(),sel=c?PID:[S.rp],rc=mdays(S.mo).map(d=>d==TD?'rp-today':d>TD?'rp-fut':sel.every(p=>tg(d,p)==0)?'rp-off':'');
- return `<h1>${c?'Press report':'Press wise report'}</h1><p class="sub">Output is green when the target is met and red when it is not.</p>
+ setTimeout(rpTop,0);return `<h1>${c?'Press report':'Press wise report'}</h1><p class="sub">Output is green when the target is met and red when it is not.</p>
  <div class="card"><div class="rp-ctl">${c?'':`<div><label style="margin-top:0">Press</label><select onchange="S.rp=this.value;draw()">${ps.map(x=>`<option value="${x}" ${x==S.rp?'selected':''}>${pl(x)}</option>`).join('')}</select></div>`}
  <div><label style="margin-top:0">Month</label><input type="month" value="${S.mo}" onchange="S.mo=this.value||S.mo;draw()"></div></div>
  ${none?'':'<div class="rp-act"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div>'}</div>
  ${none?'<p class="sub" style="margin-top:12px">No presses are assigned to you. Ask an admin.</p>':`<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p></div><div class="rp-sc${c?' rp-fit':''}">${rpTbl(M)}</div></div>`}`};
 V.rep=()=>repV('p');V.crep=()=>repV('c');
+// Scrollbar above the table, kept in sync with the one inside the box. Hidden when the table fits.
+function rpTop(){const sc=document.querySelector('.rp-sc');if(!sc)return;
+ const o=document.getElementById('rp-top');if(o)o.remove();
+ const t=document.createElement('div'),i=document.createElement('div');t.id='rp-top';t.style.cssText='overflow-x:auto;overflow-y:hidden;height:14px;border-top:1px solid var(--line)';i.style.height='1px';t.appendChild(i);sc.parentNode.insertBefore(t,sc);
+ const w=()=>{i.style.width=sc.scrollWidth+'px';t.style.width=sc.clientWidth+'px';t.style.display=sc.scrollWidth>sc.clientWidth+1?'':'none'};w();
+ t.onscroll=()=>{if(sc.scrollLeft!=t.scrollLeft)sc.scrollLeft=t.scrollLeft};sc.onscroll=()=>{if(t.scrollLeft!=sc.scrollLeft)t.scrollLeft=sc.scrollLeft};
+ new ResizeObserver(w).observe(sc)}
