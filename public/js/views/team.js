@@ -1,20 +1,41 @@
-// User Management > Accounts (super admin): create, per-person modules, department, supervisor, presses, language, active, reset password, delete.
-V.team=()=>{const dopt=(sel,blank)=>(blank?`<option value="">${blank}</option>`:'')+S.op.depts.map(x=>`<option ${x==sel?'selected':''}>${x}</option>`).join('');const lb='style="display:inline-flex;gap:4px;margin:0 10px 0 0;color:var(--ink)"';
- const mods=u=>MODS.filter(m=>m[2]&&(u.role!='operator'||m[0]=='house')).map(m=>`<label ${lb}><input type="checkbox" ${u.mods.includes(m[0])?'checked':''} onchange="tm('${u.id}','${m[0]}')">${m[1].split(' ')[0]}</label>`).join('');
- return `<h1>User management</h1><p class="sub">Only the super admin manages accounts. People sign in with their initials. Tick the modules each person may open; HODs enter press data only for the presses ticked. Operators need a department.</p>
- <div class="card"><div class="row"><div><label style="margin-top:0">Full name</label><input id="nn"></div><div><label style="margin-top:0">Initials (optional)</label><input id="ni" maxlength="5"></div><div><label style="margin-top:0">Role</label><select id="nr" onchange="roleChg()"><option value="hod">HOD</option><option value="operator">Operator</option><option value="admin">Management</option></select></div><div><label style="margin-top:0">Language</label><select id="nl"><option value="en">English</option><option value="hi">हिन्दी</option></select></div></div>
- <div class="row" id="nrow"><div><label>Department</label><select id="nd">${dopt('','Choose department')}</select></div><div id="nsw" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ns"> Supervisor (can authorize)</label></div></div>
- <button class="btn s" style="margin-top:12px" onclick="addU()">Create account</button></div>
- <div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">New department</label><input id="dn" placeholder="For example Housing"></div><div style="align-self:end"><button class="btn s" onclick="addD()">Add department</button></div></div></div>
- <div class="card tw" style="margin-top:12px"><table><tr><th>Name</th><th>Initials</th><th>Role</th><th>Department</th><th>Modules</th><th>Presses (HOD)</th><th>Supervisor</th><th>Active</th><th>Language</th><th></th></tr>${U.map(u=>`<tr><td>${u.name}</td><td>${u.ini}</td><td>${RL(u)}</td><td>${u.role=='admin'?'-':`<select onchange="setDept('${u.id}',this.value)">${dopt(u.dept,'None')}</select>`}</td><td>${mods(u)}</td><td>${u.role=='admin'?'All':u.role=='operator'?'-':PID.map(p=>`<label ${lb}><input type="checkbox" ${u.pr.includes(p)?'checked':''} onchange="tp('${u.id}','${p}')">${p}</label>`).join('')}</td><td>${u.role=='operator'?`<input type="checkbox" ${u.sup?'checked':''} onchange="tsup('${u.id}')" aria-label="Supervisor">`:'-'}</td><td><input type="checkbox" ${u.on?'checked':''} onchange="tog('${u.id}')" aria-label="Active"></td><td><select onchange="setLang('${u.id}',this.value)"><option value="en">English</option><option value="hi" ${u.lang=='hi'?'selected':''}>हिन्दी</option></select></td><td><button class="btn s" onclick="reset('${u.id}')">Reset password</button>${u.sa||u.id==S.u.id?'':` <button class="btn s" onclick="delU('${u.id}')">Delete</button>`}</td></tr>`).join('')}</table></div>`};
-function addU(){const name=$('#nn').value.trim();if(!name)return toast('Enter a name');run(async()=>{const j=await api('/api/users',{name,ini:$('#ni').value,role:$('#nr').value,dept:$('#nd').value,sup:$('#ns').checked,lang:$('#nl').value});await load();draw();creds({id:j.id,ini:j.ini},j.password)})}
+// User Management > Accounts (super admin only). One form creates or edits; list below with search. Server side: src/routes/um.js
+const UM_MODS=[['press','Press Production'],['disp','Daily Dispatches'],['house','Housing Correction'],['mach','Machine Shop'],['found','Foundry Production']];
+const umBlank=()=>({id:'',name:'',role:'operator',lang:'en',mods:[],pr:[],wp:[]});
+const umS=()=>S.um=S.um||{q:'',f:umBlank()};
+const umRoleOf=u=>u.role=='hod'?'hod':u.sup?'supervisor':'operator';
+const umHW=()=>S.op.wps.filter(w=>w.dept=='Housing');
+const umPR=()=>[...PID].sort((a,b)=>a.slice(1)-b.slice(1));
+const umChip=(on,l,js)=>`<button type="button" class="oe-ch ${on?'on':''}" onclick="${js}">${l}</button>`;
+const umAcc=u=>{const a=[];if(u.mods.includes('press'))a.push('Press'+(u.pr.length?` (${u.pr.length==PID.length?'all':umPR().filter(p=>u.pr.includes(p)).join(', ')})`:''));if(u.mods.includes('disp'))a.push('Dispatches');
+ if(u.mods.includes('house')){const n=(S.op.asg[u.id]||[]).length,t=umHW().length;a.push('Housing'+(n?` (${n==t?'all':n+' of '+t})`:''))}if(u.mods.includes('mach'))a.push('Machine Shop');if(u.mods.includes('found'))a.push('Foundry');return a.join(', ')||'None'};
+function umList(){const q=umS().q.trim().toLowerCase(),L=U.filter(u=>u.role!='admin'&&(!q||(u.name+' '+u.id+' '+RL(u)).toLowerCase().includes(q)));
+ return `<table class="ot"><tr><th>Name</th><th>Role</th><th>Access</th><th>Active</th><th></th></tr>${L.map(u=>`<tr><td><b>${u.name}</b><br><small>${u.id}</small></td><td>${RL(u)}</td><td>${umAcc(u)}</td><td><input type="checkbox" ${u.on?'checked':''} onchange="tog('${u.id}')" aria-label="Active"></td><td><button class="btn s" onclick="umEdit('${u.id}')">Edit</button> <button class="btn s" onclick="reset('${u.id}')">Reset password</button> <button class="btn s" onclick="delU('${u.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No users found</td></tr>'}</table>`}
+V.team=()=>{const f=umS().f,ed=!!f.id,ho=f.role=='hod',hw=umHW(),ps=umPR(),allP=ps.every(p=>f.pr.includes(p)),allW=hw.length>0&&hw.every(w=>f.wp.includes(w.id));
+ const mods=UM_MODS.filter(([m])=>ho||m=='house').map(([m,l])=>{const on=f.mods.includes(m);
+  const sub=!on?'':m=='press'?`<div class="oe-chs" style="margin:8px 0 4px 30px">${umChip(allP,'All',"umSub('pr','all')")}${ps.map(p=>umChip(f.pr.includes(p),p,`umSub('pr','${p}')`)).join('')}</div>`
+   :m=='house'?`<div class="oe-chs" style="margin:8px 0 4px 30px">${hw.length?umChip(allW,'All',"umSub('wp','all')")+hw.map(w=>umChip(f.wp.includes(w.id),lgEsc(w.name),`umSub('wp',${w.id})`)).join(''):'<small>No Housing workplaces yet. Add them below.</small>'}</div>`:'';
+  return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-weight:700"><input type="checkbox" ${on?'checked':''} onchange="umMod('${m}')">${l}</label>${sub}</div>`}).join('');
+ return `<h1>User management</h1><p class="sub">Create and edit accounts, modules and sub-access. Admin (Management) accounts are not shown here.</p>
+ <div class="card"><b>${ed?'Edit account':'New account'}</b>
+ <div class="row"><div><label>Full name</label><input value="${lgEsc(f.name)}" oninput="umS().f.name=this.value"></div>
+ <div><label>Role</label><select onchange="umRoleSet(this.value)"><option value="hod" ${f.role=='hod'?'selected':''}>HOD</option><option value="supervisor" ${f.role=='supervisor'?'selected':''}>Supervisor</option><option value="operator" ${f.role=='operator'?'selected':''}>Operator</option></select></div>
+ <div><label>Language</label><select onchange="umS().f.lang=this.value"><option value="en">English</option><option value="hi" ${f.lang=='hi'?'selected':''}>हिन्दी</option></select></div></div>
+ <label>Departments${ho?'':' (supervisors and operators work only in Housing Correction)'}</label>${mods}
+ <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="umSave()">${ed?'Save changes':'Create account'}</button>${ed?'<button class="btn s" onclick="umCancel()">Cancel</button>':''}</div></div>
+ <h2>Users</h2><div class="card"><input placeholder="Search by name, ID or role" value="${lgEsc(umS().q)}" oninput="umS().q=this.value;$('#uml').innerHTML=umList()"></div>
+ <div class="tw ot" id="uml" style="margin-top:12px">${umList()}</div>
+ <h2>Housing workplaces</h2><div class="card"><div class="row"><div><label style="margin-top:0">New workplace</label><input id="wn2"></div><div><label style="margin-top:0">Daily target (optional)</label><input id="wt2" type="number" min="0"></div><div style="align-self:end"><button class="btn s" onclick="umAddW()">Add workplace</button></div></div></div>`};
+function umMod(m){const f=umS().f;f.mods=f.mods.includes(m)?f.mods.filter(x=>x!=m):[...f.mods,m];if(!f.mods.includes('press'))f.pr=[];if(!f.mods.includes('house'))f.wp=[];draw()}
+function umSub(k,v){const f=umS().f,all=k=='pr'?umPR():umHW().map(w=>w.id);
+ if(v=='all')f[k]=all.every(x=>f[k].includes(x))?[]:[...all];else f[k]=f[k].includes(v)?f[k].filter(x=>x!=v):[...f[k],v];draw()}
+function umRoleSet(v){const f=umS().f;f.role=v;if(v!='hod'){f.mods=f.mods.filter(m=>m=='house');f.pr=[]}draw()}
+function umEdit(id){const u=usr(id);if(!u)return;umS().f={id,name:u.name,role:umRoleOf(u),lang:u.lang||'en',mods:[...u.mods],pr:[...u.pr],wp:[...(S.op.asg[id]||[])]};draw();$('#app').scrollTop=0}
+function umCancel(){umS().f=umBlank();draw()}
+function umSave(){const f=umS().f;if(!f.name.trim())return toast('Enter a name');
+ run(async()=>{const b={name:f.name,role:f.role,lang:f.lang,mods:f.mods,pr:f.pr,wp:f.wp};
+  if(f.id){await api('/api/um/save',{...b,id:f.id});S.um.f=umBlank();await load();draw();toast('Saved')}
+  else{const j=await api('/api/um/create',b);S.um.f=umBlank();await load();draw();creds({id:j.id,ini:j.ini},j.password)}})}
+function umAddW(){const n=$('#wn2').value.trim();if(!n)return toast('Enter a workplace name');run(async()=>{await api('/api/op/workplace',{dept:'Housing',name:n,target:$('#wt2').value});await load();draw()})}
 function reset(id){run(async()=>{const j=await api('/api/users/reset',{id});creds(usr(id),j.password)})}
 function tog(id){run(async()=>{try{await api('/api/users/toggle',{id})}finally{await load();draw()}})}
-function tm(id,m){run(async()=>{try{await api('/api/users/mod',{id,mod:m})}finally{await load();draw()}})}
-function tsup(id){run(async()=>{try{await api('/api/users/sup',{id})}finally{await load();draw()}})}
 function delU(id){const u=usr(id);if(!confirm('Delete '+u.name+' permanently? Their past entries stay. To only stop sign-in, untick Active instead.'))return;run(async()=>{await api('/api/users/delete',{id});await load();draw()})}
-function tp(id,p){run(async()=>{await api('/api/users/press',{id,press:p});await load()})}
-function setDept(id,v){run(async()=>{await api('/api/users/dept',{id,dept:v});await load();draw()})}
-function setLang(id,v){run(async()=>{await api('/api/users/lang',{id,lang:v});await load();draw()})}
-function addD(){const n=$('#dn').value.trim();if(!n)return toast('Enter a department name');run(async()=>{await api('/api/dept',{name:n});await load();draw()})}
-function roleChg(){const r=$('#nr').value;$('#nrow').style.display=r=='admin'?'none':'';$('#nsw').style.display=r=='operator'?'':'none'}
