@@ -28,6 +28,13 @@
 .rp-mo{display:flex;gap:8px}.rp-mo input{flex:1;text-align:center;font-weight:700}.rp-mo .btn{min-width:48px;padding:0;font-size:20px}
 .rp-sc.rp-fit{max-height:calc(100dvh - 300px);min-height:320px}
 @media(max-width:640px){
+.rp-sc:not(.rp-fit) .rp-t{font-size:11.5px}
+.rp-sc:not(.rp-fit) .rp-t th,.rp-sc:not(.rp-fit) .rp-t td{padding:7px 5px}
+.rp-sc:not(.rp-fit) .rp-t th{white-space:normal;line-height:1.15;font-size:10.5px;vertical-align:bottom;min-width:54px}
+.rp-sc:not(.rp-fit) .rp-t th:first-child,.rp-sc:not(.rp-fit) .rp-t td:first-child{width:58px;min-width:58px;max-width:58px;padding-left:6px;padding-right:4px;font-size:11px;white-space:normal;line-height:1.2}
+.rp-sc:not(.rp-fit) .rp-t th:nth-child(2),.rp-sc:not(.rp-fit) .rp-t td:nth-child(2){min-width:36px;padding-left:4px;padding-right:4px;color:var(--mut)}
+.rp-sc:not(.rp-fit) .rp-t tr.ft td{font-size:11px;padding:8px 5px}
+.rp-sc:not(.rp-fit) .rp-t tr.ft td:first-child{font-size:10px;font-weight:800}
 .rp-ctl{grid-template-columns:1fr 1fr;gap:10px}.rp-ctl>div:first-child,.rp-ctl>div:last-child:nth-child(2){grid-column:1/-1}
 .rp-act .btn{flex:1}
 .rp-hd{padding:12px 12px 0}.rp-hd .sub{font-size:12px}
