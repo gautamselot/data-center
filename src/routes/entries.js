@@ -9,7 +9,9 @@ route('POST','/api/entry','any',(u,b)=>{let{date,press,a,b:bb,rs={}}=b;if(!/^\d{
  if(!q1('SELECT 1 x FROM presses WHERE code=?',press))bad('Unknown press');if(u.role!='admin'&&!q1('SELECT 1 x FROM hod_press WHERE user_id=? AND press=?',u.id,press))bad('You are not assigned to this press',403);
  const m=q1('SELECT status FROM entry_meta WHERE date=? AND press=?',date,press);if(m&&m.status=='locked'&&u.role!='admin')bad('This entry is locked. Ask an admin.',403);
  const nm=s=>{if(s&&s.off){const o={off:1};F.forEach(k=>o[k]=0);o.oth=12;return o}return s};const oa=!!(a&&a.off),ob=!!(bb&&bb.off);a=nm(a);bb=nm(bb);
- for(const s of[a,bb]){if(!s)bad('Both shifts are required');const h=HF.reduce((x,k)=>x+(+s[k]||0),0);if(Math.abs(h-12)>=0.005)bad('Each shift must add up to exactly 12 hours');if((+s.out||0)>(+s.inp||0))bad('Output cannot be more than input')}
+ for(const s of[a,bb]){if(!s)bad('Both shifts are required');const h=HF.reduce((x,k)=>x+(+s[k]||0),0);if(Math.abs(h-12)>=0.005)bad('Each shift must add up to exactly 12 hours');if((+s.out||0)>(+s.inp||0))bad('Output cannot be more than input')
+    if(!Number.isInteger(+s.hc||0))bad('Head count must be a whole number');
+ }
 const T=k=>(oa?0:(+a[k]||0))+(ob?0:(+bb[k]||0));if((T('brk')>0&&!rs.brk)||(T('oth')>0&&!rs.oth))bad('Give reasons and actions for breakdown and other hours');
  if(oa&&!String(rs.offa||'').trim())bad('Give a reason for Shift A being off');if(ob&&!String(rs.offb||'').trim())bad('Give a reason for Shift B being off');
  saveEntry(date,press,a,bb,rs,u.id,oa,ob);audit(u.id,`Saved entry ${date} ${press}`);return{ok:1}});

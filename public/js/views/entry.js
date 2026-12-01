@@ -5,7 +5,7 @@ V.entry=()=>{const adm=S.u.role=='admin',al=adm?PID:S.u.pr,d=S.ed;if(!al.include
  const p=S.ep,re=E(d,p),e=S.fresh==d+'|'+p?null:re,lk=re&&re.st=='locked'&&!adm;
 
  if(!al.length)return '<h1>Entry</h1><p class="sub">No presses are assigned to you. Ask an admin.</p>';
- const v=(k,s)=>{const x=e&&e[s=='A'?'a':'b'][k];return x==null?'':x},inp=(k,s)=>`<input id="${k}${s}" type="number" step="0.01" min="0" inputmode="decimal" value="${v(k,s)}" oninput="calc()" ${lk?'disabled':''}>`,
+ const v=(k,s)=>{const x=e&&e[s=='A'?'a':'b'][k];return x==null?'':x},inp=(k,s)=>`<input id="${k}${s}" type="number" step="${k=='hc'?1:0.01}" min="0" inputmode="${k=='hc'?'numeric':'decimal'}" value="${v(k,s)}" oninput="${k=='hc'?"this.value=this.value.replace(/\\D/g,'');":''}calc()" ${lk?'disabled':''}>`,
  hm=(k,s)=>{const t=Math.round((+v(k,s)||0)*60),hh=Math.floor(t/60),mm=t%60,id=k+s,d0=lk?'disabled':'';return `<div class="tm"><input class="tx" id="${id}t" inputmode="numeric" autocomplete="off" placeholder="00:00" maxlength="5" value="${pad2(hh)}:${pad2(mm)}" oninput="tmType('${id}')" onblur="tmFmt('${id}')" onfocus="this.select()" ${d0}><span class="hm"><select id="${id}h" onchange="tmSel('${id}')" ${d0} aria-label="hours">${o2(13,hh)}</select><b>:</b><select id="${id}m" onchange="tmSel('${id}')" ${d0} aria-label="minutes">${o2(60,mm)}</select></span></div>`},
  inpAll=(k,s)=>HF.includes(k)?hm(k,s):inp(k,s);
  const offc=s=>`<td><label class="offl"><input type="checkbox" id="off${s}" ${e&&e[s.toLowerCase()].off?'checked':''} ${lk?'disabled':''} onchange="offchg('${s}')"> Off</label></td>`;
@@ -34,7 +34,7 @@ function calc(){const H={A:0,B:0};['A','B'].forEach(s=>{H[s]=isOff(s)?12:HF.redu
  const ti=g('inpA')+g('inpB'),to=g('outA')+g('outB');$('#recT').textContent=ti?R2(to/ti*100)+'%':'-';
  const f=(l,h,m)=>`<span class="b ${eq(h,m)?'g':'r'}">${l}: ${fh(h)} of ${fh(m)} h${eq(h,m)?'':h<m?' (left '+fh(m-h)+')':' (over '+fh(h-m)+')'}</span>`;
  $('#tal').innerHTML=f('Shift A',H.A,12)+f('Shift B',H.B,12)+f('Day total',H.A+H.B,24)}
-function saveE(){const mk=s=>{const o={};if(isOff(s))o.off=1;ROWS.forEach(([k])=>{if(k!='rec')o[k]=g(k+s)});return o};const a=mk('A'),b=mk('B');
+function saveE(){const mk=s=>{const o={};if(isOff(s))o.off=1;ROWS.forEach(([k])=>{if(k!='rec')o[k]=k=='hc'?Math.round(g(k+s)):g(k+s)});return o};const a=mk('A'),b=mk('B');
  if(!eq(hsum(a),12)||!eq(hsum(b),12))return toast('Each shift must add up to exactly 12 hours');
  const tl=k=>g(k+'A')+g(k+'B')>0,rv=(k,on)=>on?$('#rs_'+k).value.trim():'',offR=s=>{const k='off'+s.toLowerCase(),v=$('#rs_'+k).value,x=$('#rx_'+k).value.trim();return v=='Others'?(x?'Others: '+x:''):v};
  const bty=tl('brk')?$('#bt').value:'',brs=rv('brk',tl('brk')),rs={log:'',brk:bty&&brs?bty+': '+brs:'',oth:rv('oth',tl('oth')),offa:isOff('A')?offR('A'):'',offb:isOff('B')?offR('B'):''};
