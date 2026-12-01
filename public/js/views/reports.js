@@ -37,6 +37,8 @@
 .rp-fit .rp-t{table-layout:fixed;font-size:12px}.rp-fit .rp-t th,.rp-fit .rp-t td{padding:9px 3px;text-align:center}
 .rp-fit .rp-t th{font-size:11px;top:0}.rp-fit .rp-t th:nth-child(1){width:15%}.rp-fit .rp-t th:nth-child(2){width:11%}.rp-fit .rp-t th:last-child{width:17%}
 .rp-fit .rp-t td:first-child,.rp-fit .rp-t th:first-child{position:sticky;left:0;z-index:1;text-align:left;padding-left:8px}
+.rp-fit .rp-t tr.ft td{font-size:10.5px;font-weight:700;padding:9px 1px;letter-spacing:-.2px;border-top:1px solid var(--line)}
+.rp-fit .rp-t tr.ft td:first-child{font-size:11px;font-weight:800;padding-left:8px}
 .rp-c th:not(:first-child),.rp-c td:not(:first-child){min-width:0}
 
 }`;document.head.appendChild(s)})();
