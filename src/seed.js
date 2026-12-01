@@ -30,6 +30,7 @@ function seed() {
 
   // Ensure super user flag is set
   ex("UPDATE users SET super=1 WHERE id='gautam.selot'");
+  ex("UPDATE users SET name=ini WHERE id IN('siddharth.katariya','shrenik.katariya','ravindra.katariya','shreyans.katariya')");
 
   // Seed Housing department, workplaces, and machines if not already present
   if (!q1("SELECT 1 x FROM departments WHERE name='Housing'")) {

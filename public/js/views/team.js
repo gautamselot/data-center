@@ -37,6 +37,6 @@ function umSave(){const f=umS().f;if(!f.name.trim())return toast('Enter a name')
   else{const j=await api('/api/um/create',b);S.um.f=umBlank();await load();draw();creds({id:j.id,ini:j.ini},j.password)}})}
 function umAddW(){const n=$('#wn2').value.trim();if(!n)return toast('Enter a workplace name');run(async()=>{await api('/api/op/workplace',{dept:'Housing',name:n,target:$('#wt2').value});await load();draw()})}
 function setLang(id,v){run(async()=>{await api('/api/users/lang',{id,lang:v});await load();draw()})}
-function reset(id){run(async()=>{const j=await api('/api/users/reset',{id});creds(usr(id),j.password)})}
+function reset(id){const u=usr(id);ask('Reset the password of '+u.name+' to the default? They will be signed out on all devices.',()=>run(async()=>{const j=await api('/api/users/reset',{id});creds(usr(id),j.password)}),'Reset')}
 function tog(id){run(async()=>{try{await api('/api/users/toggle',{id})}finally{await load();draw()}})}
 function delU(id){const u=usr(id);if(!confirm('Delete '+u.name+' permanently? Their past entries stay. To only stop sign-in, untick Active instead.'))return;run(async()=>{await api('/api/users/delete',{id});await load();draw()})}

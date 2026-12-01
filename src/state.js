@@ -15,5 +15,5 @@ function state(u){if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHE
  q('SELECT code,default_target t FROM presses').forEach(p=>dflt[p.code]=p.t);q('SELECT * FROM targets').forEach(t=>tgo[t.date+'|'+t.press]=t.tons);
  q('SELECT * FROM entry_meta').forEach(m=>ents[m.date+'|'+m.press]={oa:m.off_a,ob:m.off_b,a:{},b:{},rs:{log:m.reason_log||'',brk:m.reason_brk||'',oth:m.reason_oth||'',offa:m.reason_offa||'',offb:m.reason_offb||''},by:m.entered_by,st:m.status});
  q('SELECT * FROM entries').forEach(r=>{const e=ents[r.date+'|'+r.press];if(!e)return;const o={};F.forEach(k=>o[k]=r[k]);if(r.shift=='A'?e.oa:e.ob){F.forEach(k=>o[k]=0);o.off=1}e[r.shift.toLowerCase()]=o});
- return{users,dflt,tgo,ents,audit:q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'),op:opState(u)}}
+ return{users,dflt,tgo,ents,audit:u.super?q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'):[],op:opState(u)}}
 module.exports={pub,opState,state};
