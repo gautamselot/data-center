@@ -15,4 +15,4 @@ const N3=x=>x==null?C(''):{...C(x.toFixed(2),+x.toFixed(2)),f:'0.00'},outT3=(d,p
   return[C(fd(d)),C(DN[dow(d)]),...os.map((x,i)=>({...N3(x),c:col(x,ts[i])})),	{...N3(s),c:col(s,tsum)}]});
  const q=(x,t)=>{const v=t?Math.floor(x/t*100):0;return{v:v+'%',c:col(v,100)}};
  return{title:'Cumulative press-wise output',cls:'cum',sub:mlab(mo)+' · output in tons · green = target met, red = not met · '+PR.map(x=>x[0]+' = '+x[1]+(x[2]?' '+x[2]:'')).join(', '),head:H,rows,foot:[[{...C('Total'),s:2},...ps.map(x=>N3(x)),N3(T)],[{...C('Target'),s:2},...pt.map(x=>N3(x)),N3(TT)],[{...C('Achieved'),s:2},...ps.map((x,i)=>q(x,pt[i])),q(T,TT)]]}}
-const curModel=()=>S.rt=='c'?cumModel(S.mo):pressModel(S.rp,S.mo),fname=()=>'Data-Center-'+(S.rt=='c'?'cumulative':'press-'+S.rp)+'-'+S.mo;
+const curModel=()=>/^d(rep|cat)$/.test(S.tab)?dModel():S.rt=='c'?cumModel(S.mo):pressModel(S.rp,S.mo),fname=()=>/^d(rep|cat)$/.test(S.tab)?'Data-Center-dispatch-'+(S.tab=='dcat'?S.dp.rc.toLowerCase():'cumulative')+'-'+S.dp.mo:'Data-Center-'+(S.rt=='c'?'cumulative':'press-'+S.rp)+'-'+S.mo;

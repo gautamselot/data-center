@@ -10,7 +10,7 @@ const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Superv
 const GRP=u=>{const has=m=>(u.mods||[]).includes(m),adm=u.role=='admin',mg=adm||(u.role=='hod'&&!!u.dept),W=(S.op&&S.op.wps)||[];
  const press=[['dash','Dashboard'],['repc','Press report']];if(u.role!='operator')press.push(['entry','Entry']);press.push(['repp','Press wise report']);if(adm)press.push(['tgt','Targets']);
  const hs=[];if(mg||u.sup)hs.push(['oauth',u.role=='operator'?'Authorize':'Overview']);W.forEach(w=>hs.push(['hw'+w.id,w.name]));if(!W.length)hs.push(['hw0','Workplaces']);
- const dsp=[['dentry','Entry'],['drep','Dispatch report']];if(adm)dsp.push(['dmst','Master data']);
+ const dsp=[['dentry','Entry'],['drep','Cumulative report'],['dcat','Category report']];if(adm)dsp.push(['dmst','Master data']);
  const g=MODS.map(([k,l,live])=>{const on=!!live&&has(k);return{k,l,live,on,vis:u.role!='operator'||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:[]}});
  const x=(k,l,subs,show)=>{if(show)g.push({k,l,live:1,on:true,vis:true,subs})};
  

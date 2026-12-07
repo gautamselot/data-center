@@ -58,5 +58,13 @@ CREATE INDEX IF NOT EXISTS disp_b_d ON disp_bal(date)`);
 // one-time: admins/HODs who already have saved module ticks also get Dispatches
 if(dFresh)q("SELECT id,mods FROM users WHERE mods IS NOT NULL AND role IN('admin','hod')").forEach(u=>{const c=String(u.mods).split(',').filter(Boolean);if(!c.includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',[...c,'disp'].join(','),u.id)});
 if(!cols('users').includes('lang'))ex("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'");
+if(!cols('users').includes('lang'))ex("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'");
+db.exec('CREATE TABLE IF NOT EXISTS disp_execs(name TEXT PRIMARY KEY,phone TEXT)');
+if(!cols('disp_customers').includes('exec'))ex('ALTER TABLE disp_customers ADD COLUMN exec TEXT');
+if(!cols('disp_entries').includes('exec'))ex('ALTER TABLE disp_entries ADD COLUMN exec TEXT');
+if(!cols('disp_items').includes('wt'))ex('ALTER TABLE disp_items ADD COLUMN wt REAL NOT NULL DEFAULT 0');
+if(!cols('disp_bal').includes('wt'))ex('ALTER TABLE disp_bal ADD COLUMN wt REAL NOT NULL DEFAULT 0');
+db.exec('CREATE INDEX IF NOT EXISTS disp_b_doc ON disp_bal(date,doc)');
+
 }
 module.exports=migrate;

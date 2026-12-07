@@ -1,57 +1,110 @@
-// Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Report, Master data. Server side: src/routes/dispatch.js
+// Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Cumulative report, Category report, Master data. Server side: src/routes/dispatch.js
 const DC=['Industrial','Formwork','Commercial'];
-const dS=()=>S.dp=S.dp||{date:TD,cat:'Industrial',unit:'kg',id:0,cust:'',bundles:'',qty:'',gross:'',tare:'',item:'',pcs:'',doc:'',mo:TD.slice(0,7),m:{cust:[],items:[],ents:[],bal:[]}};
+const dS=()=>S.dp=S.dp||{date:TD,cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1><p class="sub">${s}</p><div id="dex">Loading...</div>`;
 V.dentry=dShell('Daily dispatches','Pick the category, then enter the dispatch.');
-V.drep=dShell('Dispatch report','Month-wise dispatches by category, customer and BAL item.');
-V.dmst=dShell('Master data','Customer abbreviations and BAL items used in the entry screen.');
-async function dLoad(){const p=dS(),r=S.tab=='drep'?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
+V.drep=dShell('Cumulative report','Month-wise dispatches by category, executive, customer and BAL item.');
+V.dcat=dShell('Category report','Detailed month-wise report for one category.');
+V.dmst=dShell('Master data','Marketing executives, customer abbreviations and BAL items used in the entry screen.');
+async function dLoad(){const p=dS(),r=/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
  try{p.m=await api(`/api/disp/data?from=${r[0]}&to=${r[1]}`);dPaint()}catch(e){toast(e.message)}}
-function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='dmst'?dMst():S.tab=='drep'?dRep():dEnt()+dList()}
+function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
 function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0))}
-function dCat(c){const p=dS();p.cat=c;p.unit='kg';p.id=0;dPaint()}
+function dCat(c){const p=dS();p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
 function dUnit(u){dS().unit=u;dPaint()}
+function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';dPaint()}
 function dDate(v){dS().date=v||TD;dLoad()}
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
-function dClear(){Object.assign(dS(),{id:0,cust:'',bundles:'',qty:'',gross:'',tare:'',item:'',pcs:'',doc:''})}
-const dEnt=()=>{const p=dS(),m=p.m,bal=p.cat=='BAL',nt=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0)),
- sel=(v,L,k,ph)=>`<select onchange="dSet('${k}',this.value)"><option value="">${ph}</option>${L.map(x=>`<option value="${lgEsc(x)}" ${x==v?'selected':''}>${lgEsc(x)}</option>`).join('')}</select>`,
+function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
+function dRc(v){dS().rc=v;dPaint()}
+function dClear(){Object.assign(dS(),{id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
+const dSum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0),dKg=a=>R2(dSum(a.filter(r=>r.unit=='kg'),r=>r.qty)),dPc=a=>R2(dSum(a.filter(r=>r.unit=='pcs'),r=>r.qty)),
+ dDoc=b=>new Set(b.map(r=>r.doc?'d'+r.doc:'i'+r.id)).size,dK=x=>x?N3(x):C(''),dI=x=>x?C(String(R2(x)),R2(x)):C(''),
+ dGrp=(a,f)=>{const o={};a.forEach(r=>(o[f(r)]=o[f(r)]||[]).push(r));return Object.entries(o)};
+// ---- entry
+const dLines=()=>{const p=dS();if(!p.lines.length)return '<p class="sub" style="margin-top:12px">Tick the items in the list above.</p>';
+ return `<div class="tw ot" style="margin-top:12px"><table class="ot"><tr><th>Item</th><th>Pcs</th><th>Weight (kg)</th><th></th></tr>${p.lines.map((l,i)=>`<tr><td>${lgEsc(l.item)}</td><td><input type="number" min="0" step="1" inputmode="numeric" value="${l.pcs}" oninput="dLine(${i},'pcs',this.value)"></td><td><input id="dlw${i}" type="number" min="0" step="any" inputmode="decimal" value="${l.wt}" oninput="dLine(${i},'wt',this.value)"></td><td><button class="btn s" onclick="dLineDel(${i})">Remove</button></td></tr>`).join('')}<tr class="ft"><td>Total</td><td id="dtp">${dSum(p.lines,l=>l.pcs)}</td><td id="dtw">${R2(dSum(p.lines,l=>l.wt))}</td><td></td></tr></table></div>`};
+const dEnt=()=>{const p=dS(),m=p.m,bal=p.cat=='BAL',nt=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0)),edit=p.id||p.eids.length,
  num=(k,l,st)=>`<div><label>${l}</label><input type="number" min="0" step="${st||'any'}" inputmode="decimal" value="${p[k]}" oninput="dSet('${k}',this.value)"></div>`,
  chips=[...DC,'BAL','Transfers'].map(c=>c=='Transfers'?`<button class="oe-ch" disabled style="opacity:.45;cursor:not-allowed" title="Coming soon">${c}</button>`:`<button class="oe-ch ${c==p.cat?'on':''}" onclick="dCat('${c}')">${c}</button>`).join(''),
  units=['kg','pcs'].map(x=>`<button class="oe-ch ${x==p.unit?'on':''}" onclick="dUnit('${x}')">${x}</button>`).join(''),
- btn=`<button class="btn w" onclick="dSave()">${p.id?'Update dispatch':'Save dispatch'}</button>${p.id?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`;
+ btn=`<button class="btn w" onclick="dSave()">${edit?'Update dispatch':'Save dispatch'}</button>${edit?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`,
+ ec=m.execs.find(x=>x.name==p.exec);
  const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div></div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
- const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div><div><label style="margin-top:0">Customer</label>${sel(p.cust,m.cust,'cust','Select customer')}</div></div>
+ const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
+ <div><label style="margin-top:0">Customer</label><select onchange="dCust(this.value)"><option value="">Select customer</option>${m.cust.map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div>
+ <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div></div>
  <div class="row">${num('bundles','No of bundles','1')}${num('qty',p.unit=='kg'?'Total weight (kg)':'Total (pcs)')}</div>
  <h2 style="margin-top:18px">Weighbridge weight</h2><div class="row">${num('gross','Gross (kg)')}${num('tare','Tare (kg)')}<div><label>Net (kg)</label><b id="dnet" style="display:block;padding-top:9px">${nt}</b></div></div>${btn}</div>`;
- const f2=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Item</label>${sel(p.item,m.items,'item','Select item')}</div>${num('pcs','No of pcs','1')}<div><label style="margin-top:0">Doc no</label><input value="${lgEsc(p.doc)}" maxlength="40" oninput="dSet('doc',this.value)"></div></div>${btn}</div>`;
+ const f2=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Doc no</label><input value="${lgEsc(p.doc)}" maxlength="40" oninput="dSet('doc',this.value)"></div>
+ <div><label style="margin-top:0">Items under this doc</label><button type="button" class="btn s" style="width:100%;text-align:left" onclick="dPick()">Select items (<span id="dcnt">${p.lines.length}</span>) ▾</button></div></div>
+ <div id="dpk" class="card" style="margin-top:8px;padding:8px" ${p.pick?'':'hidden'}><input placeholder="Search items" oninput="dFilt(this.value)"><div style="max-height:240px;overflow-y:auto;margin-top:8px">${m.items.map(x=>`<label class="dk" style="display:flex;gap:10px;align-items:center;margin:0;padding:9px 4px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" data-n="${lgEsc(x.name)}" ${p.lines.some(l=>l.item==x.name)?'checked':''} onchange="dTick(this.dataset.n)"><span>${lgEsc(x.name)}</span>${x.wt?`<small style="margin-left:auto">${x.wt} kg/pc</small>`:''}</label>`).join('')||'<small>No items yet. Add them in Master data.</small>'}</div></div>
+ <div id="dlines">${dLines()}</div>${btn}</div>`;
  return head+(bal?f2:f1)};
-const dList=()=>{const p=dS(),m=p.m,mine=r=>S.u.role=='admin'||r.who==S.u.id,ini=id=>{const x=usr(id);return x?x.ini:id},
- rows=[...m.ents.map(r=>({k:'e',r,cat:r.cat,nm:r.cust,b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),...m.bal.map(r=>({k:'b',r,cat:'BAL',nm:r.item,b:'-',q:r.pcs+' pcs',n:'-',doc:r.doc||''}))];
- return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Category</th><th>Customer / Item</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th></th></tr>${rows.map(x=>`<tr><td>${x.cat}</td><td>${lgEsc(x.nm)}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${lgEsc(x.doc)}</td><td><small>${ini(x.r.who)}</small></td><td>${mine(x.r)?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8">No dispatches yet</td></tr>'}</table></div>`};
-function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id);if(!r)return;p.id=id;
- if(k=='b'){p.cat='BAL';p.item=r.item;p.pcs=r.pcs;p.doc=r.doc||''}else{p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
+function dPick(){const p=dS();p.pick=!p.pick;$('#dpk').hidden=!p.pick}
+function dFilt(v){v=v.trim().toLowerCase();document.querySelectorAll('#dpk .dk').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(v)?'flex':'none')}
+function dTick(n){const p=dS(),i=p.lines.findIndex(l=>l.item==n);if(i>=0)p.lines.splice(i,1);else{const it=p.m.items.find(x=>x.name==n)||{};p.lines.push({item:n,pcs:'',wt:'',uw:+it.wt||0,auto:true})}
+ const e=$('#dlines');if(e)e.innerHTML=dLines();const c=$('#dcnt');if(c)c.textContent=p.lines.length}
+function dLineDel(i){dS().lines.splice(i,1);dPaint()}
+function dTot(){const p=dS(),a=$('#dtp'),b=$('#dtw');if(a)a.textContent=dSum(p.lines,l=>l.pcs);if(b)b.textContent=R2(dSum(p.lines,l=>l.wt))}
+function dLine(i,k,v){const l=dS().lines[i];l[k]=v;if(k=='wt')l.auto=false;if(k=='pcs'&&l.auto&&l.uw){l.wt=R2((+v||0)*l.uw)||'';const e=$('#dlw'+i);if(e)e.value=l.wt}dTot()}
+const dList=()=>{const p=dS(),m=p.m,mine=r=>S.u.role=='admin'||r.who==S.u.id,ini=id=>{const x=usr(id);return x?x.ini:id},cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||''])),
+ bg=dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>g),
+ rows=[...m.ents.map(r=>({k:'e',r,ok:mine(r),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
+ ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],ok:g.every(mine),cat:'BAL',nm:g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
+ return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th></th></tr>${rows.map(x=>`<tr><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9">No dispatches yet</td></tr>'}</table></div>`};
+function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id);if(!r)return;
+ if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
+  p.lines=g.map(x=>{const it=p.m.items.find(i=>i.name==x.item)||{};return{item:x.item,pcs:x.pcs,wt:x.wt||'',uw:+it.wt||0,auto:false}})}
+ else{const c=p.m.cust.find(x=>x.abbr==r.cust);p.id=id;p.eids=[];p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.exec=r.exec||(c&&c.exec)||'';p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
  dPaint();$('#app').scrollTop=0}
-function dDel(k,id){ask('Delete this dispatch?',()=>run(async()=>{await api('/api/disp/delete',{kind:k,id});await dLoad()}),'Delete')}
+function dDel(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id),ids=k=='b'&&r&&r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc).map(x=>x.id):[id];
+ ask(ids.length>1?'Delete this doc and its '+ids.length+' items?':'Delete this dispatch?',()=>run(async()=>{await api('/api/disp/delete',{kind:k,id,ids});await dLoad()}),'Delete')}
 function dSave(){const p=dS();
- if(p.cat=='BAL'){if(!p.item)return toast('Select the item');if(!(+p.pcs>0))return toast('Enter the number of pcs');
-  return run(async()=>{await api('/api/disp/bal',{id:p.id,date:p.date,item:p.item,pcs:+p.pcs,doc:p.doc});dClear();await dLoad();toast('Dispatch saved')})}
+ if(p.cat=='BAL'){if(!p.lines.length)return toast('Select at least one item');if(p.lines.length>1&&!p.doc.trim())return toast('Enter the doc no when a doc has several items');if(p.lines.some(l=>!(+l.pcs>0)))return toast('Enter the number of pcs for every item');
+  return run(async()=>{await api('/api/disp/bal',{ids:p.eids,date:p.date,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))});dClear();await dLoad();toast('Dispatch saved')})}
  if(!p.cust)return toast('Select the customer');if(!(+p.qty>0))return toast('Enter the total '+(p.unit=='kg'?'weight':'pcs'));if((+p.gross||0)<(+p.tare||0))return toast('Tare cannot be more than gross');
- run(async()=>{await api('/api/disp/entry',{id:p.id,date:p.date,cat:p.cat,unit:p.unit,cust:p.cust,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0});dClear();await dLoad();toast('Dispatch saved')})}
-const dRep=()=>{const p=dS(),m=p.m,qs=(rs,u)=>R2(rs.filter(r=>r.unit==u).reduce((a,r)=>a+r.qty,0)),
- qc=rs=>{const k=qs(rs,'kg'),c=qs(rs,'pcs');return(k||'')+(c?`<br><small>${c} pcs</small>`:'')},bp=bs=>bs.reduce((a,r)=>a+r.pcs,0)||'',
- cells=(es,bs)=>DC.map(c=>`<td>${qc(es.filter(r=>r.cat==c))}</td>`).join('')+`<td>${qc(es)}</td><td>${bp(bs)}</td>`,
- card=(t,s,h,b)=>`<div class="card rp-card"><div class="rp-hd"><b>${t}</b><p class="sub">${s}</p></div><div class="rp-sc"><table class="rp-t"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div></div>`;
- const days=mdays(p.mo).map(d=>`<tr${d==TD?' class="rp-today"':d>TD?' class="rp-fut"':''}><td>${fd(d)}</td><td>${DN[dow(d)]}</td>${cells(m.ents.filter(r=>r.date==d),m.bal.filter(r=>r.date==d))}</tr>`).join('')+`<tr class="ft"><td colspan="2">Total</td>${cells(m.ents,m.bal)}</tr>`;
- const cs=[...new Set(m.ents.map(r=>r.cust))].map(c=>({c,es:m.ents.filter(r=>r.cust==c)})).sort((a,b)=>qs(b.es,'kg')-qs(a.es,'kg')),
- its=[...new Set(m.bal.map(r=>r.item))].map(i=>({i,t:m.bal.filter(r=>r.item==i).reduce((a,r)=>a+r.pcs,0)})).sort((a,b)=>b.t-a.t),
- cb=cs.map(x=>`<tr><td>${lgEsc(x.c)}</td><td>${R2(x.es.reduce((a,r)=>a+r.bundles,0))}</td><td>${qc(x.es)}</td></tr>`).join('')||'<tr><td colspan="3">No dispatches</td></tr>',
- ib=its.map(x=>`<tr><td>${lgEsc(x.i)}</td><td>${x.t}</td></tr>`).join('')||'<tr><td colspan="2">No BAL dispatches</td></tr>';
- return `<div class="card"><div class="rp-ctl"><div><label style="margin-top:0">Month</label><input type="month" value="${p.mo}" onchange="dMo(this.value)"></div></div></div>`
- +card('Dispatch report',mlab(p.mo)+' · kg (pcs shown below when entered in pcs)',['Date','Day',...DC,'Total','BAL (pcs)'],days)
- +card('Customer-wise',mlab(p.mo),['Customer','Bundles','Total'],cb)+card('BAL item-wise',mlab(p.mo),['Item','Pcs'],ib)};
-const dMst=()=>{const m=dS().m,box=(t,k,L,ph)=>`<div class="card" style="margin-top:12px"><b>${t}</b><div class="row" style="margin-top:8px"><div><input id="mn_${k}" placeholder="${ph}" onkeydown="if(event.key=='Enter')dAddM('${k}')"></div><div><button class="btn s" onclick="dAddM('${k}')">Add</button></div></div><div style="margin-top:10px">${L.map(x=>`<span class="b" style="font-size:13px;padding:4px 6px 4px 12px">${lgEsc(x)} <button class="btn s" style="min-height:0;padding:0 8px;margin-left:4px" data-n="${lgEsc(x)}" onclick="dDelM('${k}',this.dataset.n)" aria-label="Remove">×</button></span>`).join('')||'<small>None yet</small>'}</div></div>`;
- return box('Customer abbreviations','cust',m.cust,'For example ABC')+box('BAL items','item',m.items,'Item name')};
-function dAddM(k){const i=$('#mn_'+k);run(async()=>{await api('/api/disp/master/add',{kind:k,name:i.value});await dLoad();toast('Added')})}
+ run(async()=>{await api('/api/disp/entry',{id:p.id,date:p.date,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0});dClear();await dLoad();toast('Dispatch saved')})}
+// ---- reports. dModel() feeds the screen, Excel and print (curModel in reports/models.js). Zero cells stay blank.
+function dModel(){const p=dS(),m=p.m,cat=S.tab=='dcat',bal=cat&&p.rc=='BAL',pe=cat?m.ents.filter(r=>r.cat==p.rc):m.ents;let head,fm,calc,title,sub;
+ if(!cat){head=['Date','Day','Industrial (kg)','Formwork (kg)','Commercial (kg)','Total (kg)','Pcs-based (pcs)','BAL (pcs)','BAL weight (kg)','Bundles','Dispatches'];fm=[dK,dK,dK,dK,dI,dI,dK,dI,dI];
+  calc=(e,b)=>{const [i,f,c]=DC.map(x=>dKg(e.filter(r=>r.cat==x)));return[i,f,c,R2(i+f+c),dPc(e),dSum(b,r=>r.pcs),R2(dSum(b,r=>r.wt)),R2(dSum(e,r=>r.bundles)),e.length+dDoc(b)]};
+  title='Dispatch report: cumulative';sub=mlab(p.mo)+' · kg unless stated · pcs-based = entries made in pcs'}
+ else if(bal){head=['Date','Day','Docs','Item lines','Pcs','Weight (kg)'];fm=[dI,dI,dI,dK];calc=(e,b)=>[dDoc(b),b.length,dSum(b,r=>r.pcs),R2(dSum(b,r=>r.wt))];title='Dispatch report: BAL';sub=mlab(p.mo)+' · pcs and weight by day'}
+ else{head=['Date','Day','Dispatches','Customers','Bundles','Qty (kg)','Qty (pcs)','Gross (kg)','Tare (kg)','Net WB (kg)'];fm=[dI,dI,dI,dK,dK,dK,dK,dK];
+  calc=e=>[e.length,new Set(e.map(r=>r.cust)).size,R2(dSum(e,r=>r.bundles)),dKg(e),dPc(e),R2(dSum(e,r=>r.gross)),R2(dSum(e,r=>r.tare)),R2(dSum(e,r=>r.net))];title='Dispatch report: '+p.rc;sub=mlab(p.mo)+' · weights in kg'}
+ const cells=(e,b)=>calc(e,b).map((x,i)=>fm[i](x));
+ return{title,sub,head,rows:mdays(p.mo).map(d=>[C(fd(d)),C(DN[dow(d)]),...cells(pe.filter(r=>r.date==d),m.bal.filter(r=>r.date==d))]),foot:[[{...C('Total'),s:2},...cells(pe,m.bal)]]}}
+const dTb=(t,s,h,rows)=>`<div class="card rp-card"><div class="rp-hd"><b>${t}</b><p class="sub">${s}</p></div><div class="rp-sc"><table class="rp-t"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${h.length}">No data</td></tr>`}</tbody></table></div></div>`;
+const dTr=(...c)=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`,dV=x=>x?R2(x):'';
+const dCtl=cat=>{const p=dS();return `<div class="card"><div class="rp-ctl"><div><label style="margin-top:0">Month</label><div class="rp-mo"><button class="btn s" onclick="dMoStep(-1)" aria-label="Previous month">‹</button><input type="month" value="${p.mo}" onchange="dMo(this.value)"><button class="btn s" onclick="dMoStep(1)" aria-label="Next month">›</button></div></div>${cat?`<div><label style="margin-top:0">Category</label><select onchange="dRc(this.value)">${[...DC,'BAL'].map(c=>`<option ${c==p.rc?'selected':''}>${c}</option>`).join('')}</select></div>`:''}</div><div class="rp-act"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div></div>`};
+const dMain=()=>{const M=dModel();return `<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p></div><div class="rp-sc">${rpTbl(M)}</div></div>`};
+const dXo=()=>{const m=dS().m,cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||'']));return{xo:r=>r.exec||cm[r.cust]||'Unassigned',xc:n=>lgEsc((m.execs.find(x=>x.name==n)||{}).phone||'')}};
+const dItemTb=(b,t)=>dTb(t,mlab(dS().mo),['Item','Docs','Pcs','Weight (kg)'],dGrp(b,r=>r.item).sort((a,c)=>dSum(c[1],r=>r.pcs)-dSum(a[1],r=>r.pcs)).map(([i,g])=>dTr(lgEsc(i),dDoc(g),dSum(g,r=>r.pcs),dV(dSum(g,r=>r.wt)))).join(''));
+const dRep=()=>{const m=dS().m,{xo,xc}=dXo();
+ const ex=dGrp(m.ents,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,es])=>dTr(lgEsc(x),xc(x),...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(dKg(es)),dV(dPc(es)),es.length)).join(''),
+ cu=dGrp(m.ents,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,es])=>dTr(lgEsc(c),lgEsc(xo(es[0])),dV(dSum(es,r=>r.bundles)),dV(dKg(es)),dV(dPc(es)))).join('');
+ return dCtl(0)+dMain()+dTb('Executive-wise',mlab(dS().mo),['Executive','Contact',...DC.map(c=>c+' (kg)'),'Total (kg)','Pcs-based','Dispatches'],ex)+dTb('Customer-wise',mlab(dS().mo),['Customer','Executive','Bundles','Qty (kg)','Qty (pcs)'],cu)+dItemTb(m.bal,'BAL item-wise')};
+const dCatV=()=>{const p=dS(),m=p.m,{xo,xc}=dXo();
+ if(p.rc=='BAL'){const dg=dGrp(m.bal,r=>r.doc?r.date+'|d|'+r.doc:r.date+'|i|'+r.id).map(([,g])=>g).sort((a,b)=>b[0].date.localeCompare(a[0].date));
+  return dCtl(1)+dMain()+dItemTb(m.bal,'Item-wise')+dTb('Doc-wise',mlab(p.mo),['Date','Doc no','Items','Pcs','Weight (kg)'],dg.map(g=>dTr(fd(g[0].date),lgEsc(g[0].doc||'-'),g.map(x=>lgEsc(x.item)+' × '+x.pcs).join('<br>'),dSum(g,r=>r.pcs),dV(dSum(g,r=>r.wt)))).join(''))}
+ const es=m.ents.filter(r=>r.cat==p.rc),
+ cu=dGrp(es,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,g])=>dTr(lgEsc(c),lgEsc(xo(g[0])),g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)),dV(dSum(g,r=>r.net)))).join(''),
+ ex=dGrp(es,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,g])=>dTr(lgEsc(x),xc(x),new Set(g.map(r=>r.cust)).size,g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)))).join('');
+ return dCtl(1)+dMain()+dTb('Customer-wise',p.rc+' · '+mlab(p.mo),['Customer','Executive','Dispatches','Bundles','Qty (kg)','Qty (pcs)','Net WB (kg)'],cu)+dTb('Executive-wise',p.rc+' · '+mlab(p.mo),['Executive','Contact','Customers','Dispatches','Bundles','Qty (kg)','Qty (pcs)'],ex)};
+// ---- master data
+const dMst=()=>{const m=dS().m,eo=v=>'<option value="">None</option>'+m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==v?'selected':''}>${lgEsc(x.name)}</option>`).join(''),
+ del=(k,n)=>`<button class="btn s" data-n="${lgEsc(n)}" onclick="dDelM('${k}',this.dataset.n)">Remove</button>`;
+ return `<div class="card" style="margin-top:12px"><b>Marketing executives</b><div class="row" style="margin-top:8px"><div><label style="margin-top:0">Name</label><input id="mx_n" maxlength="60" onkeydown="if(event.key=='Enter')dAddX()"></div><div><label style="margin-top:0">Contact no</label><input id="mx_p" inputmode="tel" maxlength="30" onkeydown="if(event.key=='Enter')dAddX()"></div><div style="align-self:end"><button class="btn s" onclick="dAddX()">Add / update</button></div></div>
+ <div class="tw ot" style="margin-top:10px"><table class="ot"><tr><th>Name</th><th>Contact</th><th></th></tr>${m.execs.map(x=>`<tr><td>${lgEsc(x.name)}</td><td>${lgEsc(x.phone||'-')}</td><td><button class="btn s" data-n="${lgEsc(x.name)}" data-p="${lgEsc(x.phone||'')}" onclick="dEditX(this)">Edit</button> ${del('exec',x.name)}</td></tr>`).join('')||'<tr><td colspan="3">None yet</td></tr>'}</table></div></div>
+ <div class="card" style="margin-top:12px"><b>Customer abbreviations</b><div class="row" style="margin-top:8px"><div><label style="margin-top:0">Abbreviation</label><input id="mn_cust" placeholder="For example ABC" onkeydown="if(event.key=='Enter')dAddM('cust')"></div><div><label style="margin-top:0">Marketing executive</label><select id="mc_e">${eo('')}</select></div><div style="align-self:end"><button class="btn s" onclick="dAddM('cust')">Add</button></div></div>
+ <div class="tw ot" style="margin-top:10px"><table class="ot"><tr><th>Customer</th><th>Marketing executive</th><th></th></tr>${m.cust.map(x=>`<tr><td>${lgEsc(x.abbr)}</td><td><select data-n="${lgEsc(x.abbr)}" onchange="dSetC(this.dataset.n,this.value)">${eo(x.exec)}</select></td><td>${del('cust',x.abbr)}</td></tr>`).join('')||'<tr><td colspan="3">None yet</td></tr>'}</table></div></div>
+ <div class="card" style="margin-top:12px"><b>BAL items</b><div class="row" style="margin-top:8px"><div><label style="margin-top:0">Item name</label><input id="mn_item" placeholder="Item name" onkeydown="if(event.key=='Enter')dAddM('item')"></div><div><label style="margin-top:0">Weight per pc (kg, optional)</label><input id="mi_w" type="number" min="0" step="any" inputmode="decimal"></div><div style="align-self:end"><button class="btn s" onclick="dAddM('item')">Add</button></div></div>
+ <div class="tw ot" style="margin-top:10px"><table class="ot"><tr><th>Item</th><th>Weight per pc (kg)</th><th></th></tr>${m.items.map(x=>`<tr><td>${lgEsc(x.name)}</td><td><input type="number" min="0" step="any" inputmode="decimal" value="${x.wt||''}" data-n="${lgEsc(x.name)}" onchange="dSetI(this.dataset.n,this.value)"></td><td>${del('item',x.name)}</td></tr>`).join('')||'<tr><td colspan="3">None yet</td></tr>'}</table></div></div>`};
+function dAddX(){run(async()=>{await api('/api/disp/master/add',{kind:'exec',name:$('#mx_n').value,phone:$('#mx_p').value});await dLoad();toast('Saved')})}
+function dEditX(b){$('#mx_n').value=b.dataset.n;$('#mx_p').value=b.dataset.p;$('#mx_p').focus()}
+function dAddM(k){const b={kind:k,name:$('#mn_'+k).value};if(k=='cust')b.exec=$('#mc_e').value;if(k=='item')b.wt=$('#mi_w').value;run(async()=>{await api('/api/disp/master/add',b);await dLoad();toast('Added')})}
+function dSetC(n,v){run(async()=>{await api('/api/disp/master/set',{kind:'cust',name:n,exec:v});await dLoad()})}
+function dSetI(n,v){run(async()=>{await api('/api/disp/master/set',{kind:'item',name:n,wt:v});await dLoad()})}
 function dDelM(k,n){ask('Remove '+n+'? Past entries keep the name.',()=>run(async()=>{await api('/api/disp/master/del',{kind:k,name:n});await dLoad()}),'Remove')}
