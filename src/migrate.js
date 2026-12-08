@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS notifs(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id T
 CREATE INDEX IF NOT EXISTS notifs_u ON notifs(user_id,ts)`);
 // MNT: contact phone per user (shown to the MNT team).
 if(!cols('users').includes('phone'))ex('ALTER TABLE users ADD COLUMN phone TEXT');
+// MNT: a breakdown (press + date) marked completed by the MNT team.
+ex('CREATE TABLE IF NOT EXISTS mnt_done(date TEXT NOT NULL,press TEXT NOT NULL,by TEXT,at TEXT,note TEXT,PRIMARY KEY(date,press))');
 
 }
 module.exports=migrate;
