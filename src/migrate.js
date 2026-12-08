@@ -78,6 +78,8 @@ for(const t of ['disp_entries','disp_bal']){const c=cols(t);if(!c.includes('stat
 db.exec(`CREATE TABLE IF NOT EXISTS push_subs(endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,ua TEXT,at TEXT);
 CREATE TABLE IF NOT EXISTS notifs(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT,url TEXT,tag TEXT,at TEXT,ts INTEGER NOT NULL,rd INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS notifs_u ON notifs(user_id,ts)`);
+// MNT: contact phone per user (shown to the MNT team).
+if(!cols('users').includes('phone'))ex('ALTER TABLE users ADD COLUMN phone TEXT');
 
 }
 module.exports=migrate;

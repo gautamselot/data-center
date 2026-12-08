@@ -1,7 +1,8 @@
 'use strict';
 // Permission helpers: module access (modsOf/can), per-resource permissions (has), designation (desig), manager check (isMgr), workplace lookup (wpd).
 const {q,q1,ex}=require('./db');const {bad}=require('./util');
-const ALLM=['press','disp','house','mach','found'];
+// mnt = MNT (maintenance): sees only breakdowns of the presses ticked for it (resource = press code) and gets their alerts.
+const ALLM=['press','disp','house','mach','found','mnt'];
 // users.mods = comma list set in User Management (the departments a user belongs to); NULL = default for the role.
 const modsOf=u=>u.mods!=null?String(u.mods).split(',').filter(Boolean):u.role=='admin'?ALLM:u.role=='operator'?['house']:['press','disp'].concat(u.dept?['house']:[]);
 const can=(u,m)=>modsOf(u).includes(m);

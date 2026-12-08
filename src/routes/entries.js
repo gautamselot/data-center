@@ -3,7 +3,7 @@
 const {q,q1,ex}=require('../db');const {has,can}=require('../access');const {notify}=require('../push');const {newSt}=require('../approval');
 const {F,HF}=require('../config');
 const {today,audit,bad}=require('../util');
-const {saveEntry}=require('../entries');
+const {saveEntry}=require('../entries');const {brkOf,brkAlert}=require('../mnt');
 const {route}=require('../router');
 route('POST','/api/entry','any',(u,b)=>{let{date,press,a,b:bb,rs={}}=b;if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||date>today())bad('Invalid or future date');
  if(!q1('SELECT 1 x FROM presses WHERE code=?',press))bad('Unknown press');if(!has(u,'press',press,'create'))bad('You are not assigned to this press',403);
@@ -14,7 +14,9 @@ route('POST','/api/entry','any',(u,b)=>{let{date,press,a,b:bb,rs={}}=b;if(!/^\d{
  }
 const T=k=>(oa?0:(+a[k]||0))+(ob?0:(+bb[k]||0));if((T('brk')>0&&!rs.brk)||(T('oth')>0&&!rs.oth))bad('Give reasons and actions for breakdown and other hours');
  if(oa&&!String(rs.offa||'').trim())bad('Give a reason for Shift A being off');if(ob&&!String(rs.offb||'').trim())bad('Give a reason for Shift B being off');
- saveEntry(date,press,a,bb,rs,u.id,oa,ob);if(!fin)ex('UPDATE entry_meta SET status=?,lvl=0,appr=NULL,rej=NULL WHERE date=? AND press=?',newSt('press'),date,press);audit(u.id,`Saved entry ${date} ${press}`);
+ const bk=brkOf(date,press);saveEntry(date,press,a,bb,rs,u.id,oa,ob);if(!fin)ex('UPDATE entry_meta SET status=?,lvl=0,appr=NULL,rej=NULL WHERE date=? AND press=?',newSt('press'),date,press);audit(u.id,`Saved entry ${date} ${press}`);
  // Alert the management logins (MGT) and the super admin who see Press; same tag per date+press, so an edit replaces the earlier alert on the phone.
- notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'press')).map(x=>x.id),{title:`${press} entry updated`,url:'/',tag:`e-${date}-${press}`});return{ok:1}});
+ const mg=q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'press')).map(x=>x.id);notify(mg,{title:`${press} entry updated`,url:'/',tag:`e-${date}-${press}`});
+ // MNT users of this press: alert when the breakdown is new or changed.
+ brkAlert(date,press,bk,mg,u.id);return{ok:1}});
 route('POST','/api/entry/lock','any',(u,b)=>{const m=q1('SELECT status FROM entry_meta WHERE date=? AND press=?',b.date,b.press);if(!m)bad('No such entry',404);if(!has(u,'press',b.press,'auth'))bad('Not allowed',403);if(!['locked','submitted'].includes(m.status))bad('Use Authorize / Reject for this entry');const s=m.status=='locked'?'submitted':'locked';ex('UPDATE entry_meta SET status=? WHERE date=? AND press=?',s,b.date,b.press);audit(u.id,`${s=='locked'?'Locked':'Unlocked'} ${b.date} ${b.press}`);return{ok:1}});

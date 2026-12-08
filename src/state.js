@@ -1,8 +1,8 @@
 'use strict';
 // What the browser receives from /api/state, shaped per role. pub() = the safe public view of a user.
-const {q,q1}=require('./db');const {F}=require('./config');const {modsOf,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');
+const {q,q1}=require('./db');const {F}=require('./config');const {modsOf,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
 // pm (permission grid) only for yourself, or for everyone when the super admin asks.
-const pub=(u,full)=>({dg:desig(u),boss:u.boss||'',...(full?{pm:permsOf(u.id)}:{}),sa:u.super?1:0,dept:u.dept||'',remark:u.remark||'',lang:u.lang||'en',sup:u.sup?1:0,id:u.id,name:u.name,ini:u.ini,role:u.role,on:u.active,mods:modsOf(u),pr:q('SELECT press FROM hod_press WHERE user_id=?',u.id).map(x=>x.press)});
+const pub=(u,full)=>({dg:desig(u),boss:u.boss||'',...(full?{pm:permsOf(u.id)}:{}),sa:u.super?1:0,dept:u.dept||'',remark:u.remark||'',ph:u.phone||'',lang:u.lang||'en',sup:u.sup?1:0,id:u.id,name:u.name,ini:u.ini,role:u.role,on:u.active,mods:modsOf(u),pr:q('SELECT press FROM hod_press WHERE user_id=?',u.id).map(x=>x.press)});
 // Workplaces: View = all entries there; Create only = your own entries there.
 function opState(u){const asg={};q('SELECT * FROM op_workplace').forEach(a=>(asg[a.user_id]=asg[a.user_id]||[]).push(a.workplace_id));const mine=asg[u.id]||[];
  const P=(w,p)=>has(u,modOfDept(w.dept),w.id,p);let wps=q('SELECT * FROM workplaces ORDER BY pos,id').filter(w=>P(w,'view')||P(w,'create'));const vw=new Set(wps.filter(w=>P(w,'view')).map(w=>w.id));
@@ -20,5 +20,5 @@ function state(u){const pb=x=>pub(x,!!u.super||x.id==u.id);if(u.role=='operator'
  q('SELECT code,default_target t FROM presses').forEach(p=>dflt[p.code]=p.t);q('SELECT * FROM targets').forEach(t=>tgo[t.date+'|'+t.press]=t.tons);
  q('SELECT * FROM entry_meta').forEach(m=>{if(pv.has(m.press))ents[m.date+'|'+m.press]={lvl:m.lvl,appr:m.appr||'',rej:m.rej||'',oa:m.off_a,ob:m.off_b,a:{},b:{},rs:{log:m.reason_log||'',brk:m.reason_brk||'',oth:m.reason_oth||'',offa:m.reason_offa||'',offb:m.reason_offb||''},by:m.entered_by,st:m.status}});
  q('SELECT * FROM entries').forEach(r=>{const e=ents[r.date+'|'+r.press];if(!e)return;const o={};F.forEach(k=>o[k]=r[k]);if(r.shift=='A'?e.oa:e.ob){F.forEach(k=>o[k]=0);o.off=1}e[r.shift.toLowerCase()]=o});
- return{users,dflt,tgo,ents,rules:rules(),audit:u.super?q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'):[],op:opState(u)}}
+ return{users,dflt,tgo,ents,rules:rules(),audit:u.super?q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'):[],op:opState(u),mb:brkList(u)}}
 module.exports={pub,opState,state};

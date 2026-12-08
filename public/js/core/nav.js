@@ -6,22 +6,24 @@ const MODS=[['press','Press Production',1,'#2f6fb5',IC('<path d="M4 21h16M7 21V9
  ['house','Housing Correction',1,'#c0601d',IC('<path d="M3 21V9l6 4V9l6 4V4h4v17z"/>')],
  ['mach','Machine Shop',0,'#55697c',IC('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')],
  ['found','Foundry Production',0,'#55697c',IC('<path d="M5 8h14l-2 11H7zM9 8V5M15 8V5M8 13h8"/>')]];
-const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Supervisor':'Operator'):'HOD';
+const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Supervisor':'Operator'):isMnt(u)?'MNT HOD':'HOD';
+// MNT-only accounts (module list = just mnt) see nothing but the MNT breakdown screen.
+const isMnt=u=>(u.mods||[]).length==1&&u.mods[0]=='mnt';
 // Screens follow the permission ticks (hasP); the server checks the same permissions again.
 const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'),W=(S.op&&S.op.wps)||[],DCX=['Industrial','Formwork','Commercial','BAL'];
  const press=[],pr=resP('press',PID,'report').length;if(pr)press.push(['dash','Dashboard'],['repc','Press report']);if(u.role!='operator'&&resP('press',PID,'create').length)press.push(['entry','Entry']);if(pr)press.push(['repp','Press wise report']);if(hasP('press','*','master'))press.push(['tgt','Targets']);
  const hs=[];if(resP('house',['*',...W.map(w=>w.id)],'view','auth').length)hs.push(['oauth',u.role=='operator'?'Authorize':'Overview']);W.forEach(w=>hs.push(['hw'+w.id,w.name]));if(!W.length)hs.push(['hw0','Workplaces']);
  const dsp=[];if(resP('disp',DCX,'create').length)dsp.push(['dentry','Entry']);if(resP('disp',DCX,'report').length)dsp.push(['drep','Cumulative report'],['dcat','Category report']);if(hasP('disp','*','master'))dsp.push(['dmst','Master data']);
- const g=MODS.map(([k,l,live])=>{const on=!!live&&has(k);return{k,l,live,on,vis:u.role!='operator'||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:[]}});
+ const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:[]}});
  const x=(k,l,subs,show)=>{if(show)g.push({k,l,live:1,on:true,vis:true,subs})};
  
  x('users','User Management',u.sa?[['team','Accounts'],['rules','Approval rules'],['ops','Operators'],['roster','Operator details']]:[['ops','Operators'],['roster','Operator details']],u.sa||(u.role=='hod'&&mg&&has('house')));
  
 
   x('aud','Audit log',[['aud','Audit log']],!!u.sa);x('bulk','Add operators',[['bulk','Add operators']],!!u.sa);x('db','Database',[['db','Database']],!!u.sa);x('maint','Backup and purge',[['maint','Backup and purge']],!!u.sa);
-  x('req','Requests',[['req','Requests']],u.role=='admin');
+  x('req','Requests',[['req','Requests']],u.role=='admin');x('mnt','MNT',[['mbd','Breakdowns']],has('mnt'));
  return g};
-const tabsOf=u=>{const l=GRP(u).filter(g=>g.on).flatMap(g=>g.subs);return u.role!='operator'?[['home','Home'],...l]:l.length?l:[['home','Home']]};
+const tabsOf=u=>{const l=GRP(u).filter(g=>g.on).flatMap(g=>g.subs);return isMnt(u)?l:u.role!='operator'?[['home','Home'],...l]:l.length?l:[['home','Home']]};
 const go=t=>{if(S.u&&(t=='acct'||tabsOf(S.u).some(x=>x[0]==t))){S.tab=t;draw();$('#app').scrollTop=0}};
 const vw=t=>{if(t=='repp')return V.rep();if(t=='repc')return V.crep();return /^hw\d+$/.test(t)?V.hw(+t.slice(2)):V[t]()};
 // Header pop-ups: bell (notifications list; opening it marks them read) and account menu.

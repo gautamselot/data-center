@@ -73,6 +73,24 @@ function seed() {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+
+  // One-time: the MNT HODs (breakdown alerts only), by plant. Bhalwani = P10, P9; SUPA = P5, P6, P7 (location in PRESSES).
+  if (!q1("SELECT 1 x FROM kv WHERE k='mnt_users'")) {
+    const { inits } = require('./routes/bulk');
+    const pl = l => PRESSES.filter(p => l.includes(String(p[1]).toUpperCase())).map(p => p[0]);
+    db.exec('BEGIN');
+    try {
+      [['Datta Ayyer', '9552528372', ['SUPA']], ['Anil Singh', '9552521180', ['SUPA', 'BHALWANI']], ['Jaynarayan Yadav', '9552521509', ['BHALWANI']]].forEach(([n, ph, l]) => {
+        if (q1('SELECT 1 x FROM users WHERE lower(name)=?', n.toLowerCase())) return;
+        const id = uid(n);
+        ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,phone,must_change) VALUES(?,?,?,'hod',?,1,?,'mnt',?,1)", id, n, inits(n), hash(DEFAULT_PW), now(), ph);
+        pl(l).forEach(p => ex("INSERT OR IGNORE INTO user_perm VALUES(?,'mnt',?,'view')", id, p));
+        audit('system', `Created MNT HOD ${id} (${l.join(', ')})`);
+      });
+      ex("INSERT INTO kv VALUES('mnt_users',?)", now());
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
 }
 
 module.exports = seed;
