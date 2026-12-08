@@ -9,7 +9,7 @@ const {route}=require('../router');
 const fails={},WIN=3e5,YEAR=365*864e5;
 const hit=k=>{const f=fails[k];return f&&Date.now()-f.t<WIN?f.n:0};
 const bump=k=>{if(Object.keys(fails).length>5000)for(const x in fails)delete fails[x];fails[k]={n:hit(k)+1,t:Date.now()}};
-const me=x=>({...pub(x),mc:x.must_change?1:0});
+const me=x=>({...pub(x,1),mc:x.must_change?1:0});
 route('POST','/api/login',null,(u,b,res)=>{const id=String(b.id||'').trim().toLowerCase(),ki='u:'+id,kp='p:'+res.ip;
  if(hit(ki)>=5||hit(kp)>=20)bad('Too many attempts. Wait 5 minutes.',429);
  const x=q1("SELECT * FROM users WHERE lower(id)=? OR lower(ini)=?",id,id);if(!x||!x.active||!check(String(b.pw||''),x.pw_hash)){bump(ki);bump(kp);if(x)audit(x.id,'Failed sign-in');bad('ID or password is incorrect, or the account is inactive.',401)}

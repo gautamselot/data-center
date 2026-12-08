@@ -1,6 +1,6 @@
 'use strict';
 // First-run data: presses, the 8 starting users (password 12345) and the Housing department.
-const { q1, ex } = require('./db');
+const { db, q, q1, ex } = require('./db');
 const { PRESSES } = require('./config');
 const { now, audit, hash, uid } = require('./util');
 const { DEFAULT_PW } = require('./config');
@@ -60,6 +60,18 @@ function seed() {
     } catch (err) {
       // Gracefully handle if bulk module or init function is unavailable during fresh boot
     }
+  }
+
+  // One-time RBAC migration: write everyone's current access as explicit permission ticks (nothing gained or lost). Backup first.
+  if (!q1("SELECT 1 x FROM kv WHERE k='rbac'")) {
+    const { legacyPerms } = require('./access');
+    try { if (q1('SELECT 1 x FROM users')) require('./backup').snapshot('pre-rbac'); } catch (e) { console.error('pre-rbac backup failed', e.message); }
+    db.exec('BEGIN');
+    try {
+      q('SELECT * FROM users').forEach(u => legacyPerms(u).forEach(([m, r, p]) => ex('INSERT OR IGNORE INTO user_perm VALUES(?,?,?,?)', u.id, m, r, p)));
+      ex("INSERT INTO kv VALUES('rbac',?)", now());
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
 }
 

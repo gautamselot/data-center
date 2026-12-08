@@ -1,9 +1,10 @@
 'use strict';
 // User Management (super admin): create or save an account with role, modules, press access and Housing workplaces in one call.
-const {db,q1,ex}=require('../db');
+const {db,q,q1,ex}=require('../db');
 const {PRESSES,DEFAULT_PW}=require('../config');
 const {now,audit,hash,uid,bad}=require('../util');
-const {ALLM}=require('../access');
+const {ALLM,PERMS,DM,legacyPerms}=require('../access');
+const RES={press:()=>PRESSES.map(p=>p[0]),disp:()=>['Industrial','Formwork','Commercial','BAL']},wpsOf=m=>{const d=Object.keys(DM).find(k=>DM[k]==m);return q('SELECT id FROM workplaces WHERE dept=?',d).map(x=>String(x.id))},resOf=m=>RES[m]?RES[m]():wpsOf(m);
 const {inits}=require('./bulk');
 const {route}=require('../router');
 const HOUSE='Housing',roleOf=x=>x=='admin'?['admin',0]:x=='hod'?['hod',0]:x=='supervisor'?['operator',1]:['operator',0];
@@ -15,9 +16,17 @@ function apply(id,b,r,sup){
  const hw=r!='admin'&&mods.includes('house');
  const wp=hw?[...new Set(arr(b.wp).map(Number).filter(i=>q1('SELECT 1 x FROM workplaces WHERE id=? AND dept=?',i,HOUSE)))]:[];
  ex('UPDATE users SET role=?,sup=?,mods=?,dept=?,lang=? WHERE id=?',r,sup,mods.join(','),hw?HOUSE:null,b.lang=='hi'?'hi':'en',id);
- ex('DELETE FROM hod_press WHERE user_id=?',id);pr.forEach(p=>ex('INSERT INTO hod_press VALUES(?,?)',id,p));
- ex('DELETE FROM op_workplace WHERE user_id=?',id);wp.forEach(i=>ex('INSERT INTO op_workplace VALUES(?,?)',id,i));
- return{mods,pr,wp}}
+ // Permission grid [[module,resource,'view,create,...'],...]; resource '*' = whole department. Without a grid the old role defaults apply.
+ let rows=null;if(Array.isArray(b.perm)){const seen=new Set();rows=[];b.perm.slice(0,500).forEach(x=>{if(!Array.isArray(x))return;const m=String(x[0]),rs=String(x[1]),ps=PERMS.filter(p=>String(x[2]||'').split(',').includes(p));
+  if(!mods.includes(m)||!ps.length||seen.has(m+'|'+rs)||(rs!='*'&&!resOf(m).includes(rs)))return;seen.add(m+'|'+rs);rows.push([m,rs,ps.join(',')])})}
+ const cr=m=>rows.filter(x=>x[0]==m&&x[2].split(',').includes('create')).flatMap(x=>x[1]=='*'?resOf(m):[x[1]]);
+ const pr2=rows&&r!='admin'?[...new Set(cr('press'))]:pr,wp2=rows?(hw?[...new Set(cr('house'))].map(Number):[]):wp;
+ ex('DELETE FROM hod_press WHERE user_id=?',id);pr2.forEach(p=>ex('INSERT INTO hod_press VALUES(?,?)',id,p));
+ ex('DELETE FROM op_workplace WHERE user_id=?',id);wp2.forEach(i=>ex('INSERT INTO op_workplace VALUES(?,?)',id,i));
+ if(!rows)rows=legacyPerms(q1('SELECT * FROM users WHERE id=?',id));
+ ex('DELETE FROM user_perm WHERE user_id=?',id);rows.forEach(([m,rs,ps])=>ex('INSERT INTO user_perm VALUES(?,?,?,?)',id,m,rs,ps));
+ if(b.boss!==undefined){const bo=String(b.boss||'');if(bo&&(bo==id||!q1('SELECT 1 x FROM users WHERE id=?',bo)))bad('Choose who this person reports to from the list');ex('UPDATE users SET boss=? WHERE id=?',bo||null,id)}
+ return{mods,pr:pr2,wp:wp2,n:rows.length}}
 const nm=b=>String(b.name||'').trim().replace(/\s+/g,' ');
 route('POST','/api/um/create','super',(u,b)=>{const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=?',n.toLowerCase()))bad('A user with this name already exists');
  const[r,sup]=roleOf(b.role),id=uid(n),ini=inits(n);
@@ -27,4 +36,4 @@ route('POST','/api/um/save','super',(u,b)=>{const t=q1('SELECT * FROM users WHER
  const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=? AND id<>?',n.toLowerCase(),t.id))bad('A user with this name already exists');
  if(t.super&&b.role!='admin')bad('The super admin must stay Management',403);
  const[r,sup]=roleOf(b.role);const o=tx(()=>{ex('UPDATE users SET name=? WHERE id=?',n,t.id);return apply(t.id,b,r,sup)});
- audit(u.id,`Saved ${t.id}: ${b.role}; modules ${o.mods.join(',')||'none'}; presses ${o.pr.join(',')||'none'}; workplaces ${o.wp.length}`);return{ok:1}});
+ audit(u.id,`Saved ${t.id}: ${b.role}; modules ${o.mods.join(',')||'none'}; presses ${o.pr.join(',')||'none'}; workplaces ${o.wp.length}; ${o.n} permission rows${b.boss!==undefined?'; reports to '+(b.boss||'nobody'):''}`);return{ok:1}});

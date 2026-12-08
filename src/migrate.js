@@ -65,6 +65,15 @@ if(!cols('disp_entries').includes('exec'))ex('ALTER TABLE disp_entries ADD COLUM
 if(!cols('disp_items').includes('wt'))ex('ALTER TABLE disp_items ADD COLUMN wt REAL NOT NULL DEFAULT 0');
 if(!cols('disp_bal').includes('wt'))ex('ALTER TABLE disp_bal ADD COLUMN wt REAL NOT NULL DEFAULT 0');
 db.exec('CREATE INDEX IF NOT EXISTS disp_b_doc ON disp_bal(date,doc)');
+// RBAC + approvals (additive). user_perm: per user, department (mod) and resource ('*' = whole department). Filled from the old access once, in seed().
+db.exec(`CREATE TABLE IF NOT EXISTS user_perm(user_id TEXT NOT NULL,mod TEXT NOT NULL,res TEXT NOT NULL,perms TEXT NOT NULL,PRIMARY KEY(user_id,mod,res));
+CREATE TABLE IF NOT EXISTS appr_rule(mod TEXT PRIMARY KEY,req INTEGER NOT NULL DEFAULT 0,levels TEXT NOT NULL DEFAULT 'supervisor',strict INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS appr_log(id INTEGER PRIMARY KEY AUTOINCREMENT,mod TEXT NOT NULL,ref TEXT NOT NULL,act TEXT NOT NULL,lvl INTEGER NOT NULL DEFAULT 0,by TEXT NOT NULL,reason TEXT,at TEXT);
+CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT)`);
+// Defaults keep today's behaviour: Housing needs one approval (supervisor or above) and its reports still count pending entries; the rest need none.
+[['press',0,1],['disp',0,1],['house',1,0],['mach',0,1],['found',0,1]].forEach(([m,r,st])=>ex("INSERT OR IGNORE INTO appr_rule(mod,req,levels,strict) VALUES(?,?,'supervisor',?)",m,r,st));
+for(const t of ['entry_meta','op_entries','disp_entries','disp_bal']){const c=cols(t);if(!c.includes('lvl'))ex(`ALTER TABLE ${t} ADD COLUMN lvl INTEGER NOT NULL DEFAULT 0`);if(!c.includes('appr'))ex(`ALTER TABLE ${t} ADD COLUMN appr TEXT`);if(!c.includes('rej'))ex(`ALTER TABLE ${t} ADD COLUMN rej TEXT`)}
+for(const t of ['disp_entries','disp_bal']){const c=cols(t);if(!c.includes('status'))ex(`ALTER TABLE ${t} ADD COLUMN status TEXT NOT NULL DEFAULT 'submitted'`);if(!c.includes('auth_by')){ex(`ALTER TABLE ${t} ADD COLUMN auth_by TEXT`);ex(`ALTER TABLE ${t} ADD COLUMN auth_at TEXT`)}}
 
 }
 module.exports=migrate;
