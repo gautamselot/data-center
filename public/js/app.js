@@ -26,7 +26,7 @@ function draw(){
    </form></section></div>`;return}
  if(S.tab!='acct'&&!tabsOf(S.u).some(x=>x[0]==S.tab))S.tab=tabsOf(S.u)[0][0];
  $('#br').innerHTML=`<button class="brh" onclick="go('home')" aria-label="Home"><img class="wm" src="${WORD}" alt="Data Center"></button>`;
- $('#who').innerHTML=`<div class="tb"><button class="bell" onclick="menu('n')" aria-label="Notifications">${BELL}</button><button class="me ${S.tab=='acct'?'on':''}" onclick="menu('u')" aria-label="Account menu"><i>${S.u.ini}</i><span><b>${S.u.name.split(' ')[0]}</b><small>${RL(S.u)}</small></span></button><div class="pop" id="pop" hidden></div></div>`;
+ $('#who').innerHTML=`<div class="tb"><button class="bell" data-n="${S.nu>9?'9+':S.nu||''}" onclick="menu('n')" aria-label="Notifications">${BELL}</button><button class="me ${S.tab=='acct'?'on':''}" onclick="menu('u')" aria-label="Account menu"><i>${S.u.ini}</i><span><b>${S.u.name.split(' ')[0]}</b><small>${RL(S.u)}</small></span></button><div class="pop" id="pop" hidden></div></div>`;
  const all=GRP(S.u),gs=all.filter(g=>g.vis),ag=all.find(g=>g.on&&g.subs.some(s=>s[0]==S.tab));
  $('#nav').innerHTML=gs.length<2?'':gs.map(g=>g.on?`<button class="${ag&&ag.k==g.k?'on':''}" onclick="go('${g.subs[0][0]}')">${g.l}</button>`:`<button disabled title="${g.live?'No access':'Coming soon'}">${g.l}</button>`).join('');
  $('#sub').innerHTML=ag&&ag.subs.length>1?ag.subs.map(([k,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${l}</button>`).join(''):'';
@@ -38,10 +38,10 @@ function show(h){$('#mbody').innerHTML=h;$('#modal').style.display='flex'}
 function creds(u,p){show(`<b>Login details</b><p class="sub" style="margin-top:6px">Share these now. The password is not shown again. The person must set a new password at first sign-in.</p><div class="card" style="text-align:left">ID: <b>${u.id}</b>${u.ini?' (or '+u.ini+')':''}<br>Password: <b>${p}</b></div>`)}
 function pwForm(){show(`<b>Change password</b>${S.pend?'<p class="sub" style="margin-top:6px">Set a new password to continue.</p>':''}<label style="text-align:left">New password (8 or more characters)</label><input id="np" type="password" autocomplete="new-password"><button class="btn w" onclick="chPw()">Save password</button>`)}
 async function refreshApp(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(_){}location.replace(location.pathname+'?r='+Date.now())}
-async function init(){try{const m=await api('/api/me');if(m.user.mc)throw 0;S.u=m.user;await load()}catch(e){S.u=null}draw()}
+async function init(){try{const m=await api('/api/me');if(m.user.mc)throw 0;S.u=m.user;await load();pushSync();nLoad()}catch(e){S.u=null}draw()}
 function login(){const id=$('#lu').value.trim();if(!id){S.err='Choose or type your ID.';draw();return}
- run(async()=>{try{const j=await api('/api/login',{id,pw:$('#lp').value});try{localStorage.setItem('dc_last',id)}catch(_){}S.err='';if(j.user.mc){S.pend=j.user;draw();pwForm();return}S.u=j.user;await load();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw()}catch(e){S.err=e.message;draw()}})}
-function logout(){run(async()=>{await api('/api/logout',{});S.u=null;draw()})}
-function chPw(){const v=$('#np').value;if(v.length<8)return toast('Use at least 8 characters');run(async()=>{await api('/api/password',{pw:v});$('#modal').style.display='none';if(S.pend){S.u=S.pend;S.u.mc=0;S.pend=null;await load();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw()}toast('Password changed')})}
+ run(async()=>{try{const j=await api('/api/login',{id,pw:$('#lp').value});try{localStorage.setItem('dc_last',id)}catch(_){}S.err='';if(j.user.mc){S.pend=j.user;draw();pwForm();return}S.u=j.user;await load();pushSync();nLoad();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw()}catch(e){S.err=e.message;draw()}})}
+function logout(){run(async()=>{if(pushOk()&&Notification.permission=='granted')await pushOff(1);await api('/api/logout',{});S.u=null;S.nl=null;S.nu=0;draw()})}
+function chPw(){const v=$('#np').value;if(v.length<8)return toast('Use at least 8 characters');run(async()=>{await api('/api/password',{pw:v});$('#modal').style.display='none';if(S.pend){S.u=S.pend;S.u.mc=0;S.pend=null;await load();pushSync();nLoad();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw()}toast('Password changed')})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

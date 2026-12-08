@@ -24,8 +24,8 @@ const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'
 const tabsOf=u=>{const l=GRP(u).filter(g=>g.on).flatMap(g=>g.subs);return u.role!='operator'?[['home','Home'],...l]:l.length?l:[['home','Home']]};
 const go=t=>{if(S.u&&(t=='acct'||tabsOf(S.u).some(x=>x[0]==t))){S.tab=t;draw();$('#app').scrollTop=0}};
 const vw=t=>{if(t=='repp')return V.rep();if(t=='repc')return V.crep();return /^hw\d+$/.test(t)?V.hw(+t.slice(2)):V[t]()};
-// Header pop-ups: bell (notifications, empty for now) and account menu.
+// Header pop-ups: bell (notifications list; opening it marks them read) and account menu.
 function menu(k){const p=$('#pop');if(!p.hidden&&p.dataset.k==k){p.hidden=true;return}p.dataset.k=k;
- p.innerHTML=k=='n'?'<b>Notifications</b><p class="sub" style="margin:8px 0 0">Nothing yet. Alerts will appear here.</p>':`<div class="pu"><b>${S.u.name}</b><small>${RL(S.u)}</small></div><button onclick="menuGo('acct')">My account</button><button class="out" onclick="logout()">Sign out</button>`;p.hidden=false}
+ p.innerHTML=k=='n'?'<b>Notifications</b>'+((S.nl||[]).length?'<div class="nl">'+S.nl.map(n=>`<div class="ni${n.rd?'':' nu'}"><b>${n.title}</b><small>${n.body?n.body+' · ':''}${n.at}</small></div>`).join('')+'</div>':'<p class="sub" style="margin:8px 0 0">Nothing yet. Alerts will appear here.</p>'):`<div class="pu"><b>${S.u.name}</b><small>${RL(S.u)}</small></div><button onclick="menuGo('acct')">My account</button><button class="out" onclick="logout()">Sign out</button>`;p.hidden=false;if(k=='n'&&S.nu){S.nu=0;(S.nl||[]).forEach(n=>n.rd=1);$('.bell').dataset.n='';api('/api/notifs/read',{}).catch(()=>{})}}
 function menuGo(t){$('#pop').hidden=true;go(t)}
 document.addEventListener('click',e=>{const p=$('#pop');if(p&&!p.hidden&&!e.target.closest('#pop,.bell,.me'))p.hidden=true});

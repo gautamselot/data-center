@@ -74,6 +74,10 @@ CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT)`);
 [['press',0,1],['disp',0,1],['house',1,0],['mach',0,1],['found',0,1]].forEach(([m,r,st])=>ex("INSERT OR IGNORE INTO appr_rule(mod,req,levels,strict) VALUES(?,?,'supervisor',?)",m,r,st));
 for(const t of ['entry_meta','op_entries','disp_entries','disp_bal']){const c=cols(t);if(!c.includes('lvl'))ex(`ALTER TABLE ${t} ADD COLUMN lvl INTEGER NOT NULL DEFAULT 0`);if(!c.includes('appr'))ex(`ALTER TABLE ${t} ADD COLUMN appr TEXT`);if(!c.includes('rej'))ex(`ALTER TABLE ${t} ADD COLUMN rej TEXT`)}
 for(const t of ['disp_entries','disp_bal']){const c=cols(t);if(!c.includes('status'))ex(`ALTER TABLE ${t} ADD COLUMN status TEXT NOT NULL DEFAULT 'submitted'`);if(!c.includes('auth_by')){ex(`ALTER TABLE ${t} ADD COLUMN auth_by TEXT`);ex(`ALTER TABLE ${t} ADD COLUMN auth_at TEXT`)}}
+// Push notifications: one row per subscribed device, and the bell list per user.
+db.exec(`CREATE TABLE IF NOT EXISTS push_subs(endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,ua TEXT,at TEXT);
+CREATE TABLE IF NOT EXISTS notifs(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT,url TEXT,tag TEXT,at TEXT,ts INTEGER NOT NULL,rd INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS notifs_u ON notifs(user_id,ts)`);
 
 }
 module.exports=migrate;
