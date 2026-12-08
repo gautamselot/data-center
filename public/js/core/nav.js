@@ -17,11 +17,11 @@ const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'
  const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:[]}});
  const x=(k,l,subs,show)=>{if(show)g.push({k,l,live:1,on:true,vis:true,subs})};
  
- x('users','User Management',u.sa?[['team','Accounts'],['rules','Approval rules'],['ops','Operators'],['roster','Operator details']]:[['ops','Operators'],['roster','Operator details']],u.sa||(u.role=='hod'&&mg&&has('house')));
+ x('users','User Management',u.sa?[['team','Accounts'],['rules','Approval rules'],['ops','Operators'],['roster','Operator details'],...(has('mnt')?[['mbd','MNT']]:[])]:[['ops','Operators'],['roster','Operator details']],u.sa||(u.role=='hod'&&mg&&has('house')));
  
 
   x('aud','Audit log',[['aud','Audit log']],!!u.sa);x('bulk','Add operators',[['bulk','Add operators']],!!u.sa);x('db','Database',[['db','Database']],!!u.sa);x('maint','Backup and purge',[['maint','Backup and purge']],!!u.sa);
-  x('req','Requests',[['req','Requests']],u.role=='admin');x('mnt','MNT',[['mbd','Breakdowns']],has('mnt'));
+  x('req','Requests',[['req','Requests']],u.role=='admin');x('mnt','MNT',[['mbd','Breakdowns']],mo);
  return g};
 const tabsOf=u=>{const l=GRP(u).filter(g=>g.on).flatMap(g=>g.subs);return isMnt(u)?l:u.role!='operator'?[['home','Home'],...l]:l.length?l:[['home','Home']]};
 const go=t=>{if(S.u&&(t=='acct'||tabsOf(S.u).some(x=>x[0]==t))){S.tab=t;draw();$('#app').scrollTop=0}};
