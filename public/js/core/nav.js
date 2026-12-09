@@ -11,8 +11,8 @@ const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Superv
 const isMnt=u=>(u.mods||[]).length==1&&u.mods[0]=='mnt';
 // Screens follow the permission ticks (hasP); the server checks the same permissions again.
 const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'),W=(S.op&&S.op.wps)||[],DCX=['Industrial','Formwork','Commercial','BAL'];
- // Sub-navbar order in every module: Entry first, then reports.
- const press=[],pr=resP('press',PID,'report').length;if(u.role!='operator'&&resP('press',PID,'create').length)press.push(['entry','Entry']);if(pr)press.push(['dash','Dashboard'],['repc','Press report'],['repp','Press wise report']);if(hasP('press','*','master'))press.push(['tgt','Targets']);
+ // Sub-navbar order in every module: Dashboard (if any), Entry, then reports.
+ const press=[],pr=resP('press',PID,'report').length;if(pr)press.push(['dash','Dashboard']);if(u.role!='operator'&&resP('press',PID,'create').length)press.push(['entry','Entry']);if(pr)press.push(['repc','Press report'],['repp','Press wise report']);if(hasP('press','*','master'))press.push(['tgt','Targets']);
  const hs=[];W.forEach(w=>hs.push(['hw'+w.id,w.name]));if(!W.length)hs.push(['hw0','Workplaces']);if(resP('house',['*',...W.map(w=>w.id)],'view','auth').length)hs.push(['oauth',u.role=='operator'?'Authorize':'Overview']);
  const dsp=[];if(resP('disp',DCX,'create').length)dsp.push(['dentry','Entry']);if(resP('disp',DCX,'report').length)dsp.push(['drep','Cumulative report'],['dcat','Category report']);if(hasP('disp','*','master'))dsp.push(['dmst','Master data']);
  const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:[]}});
