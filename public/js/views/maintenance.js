@@ -1,4 +1,4 @@
-// Backup and purge (super admin only). Server side: src/routes/maintenance.js
+// Backup and purge (Admin and Management). Server side: src/routes/maintenance.js
 const fsz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const bkType=n=>n.includes('-auto-')?'Automatic':n.includes('-prepurge-')?'Before purge':'Manual';
 async function loadBk(){try{const j=await api('/api/backups');S.bk=j;const el=$('#bkx');if(!el)return;el.innerHTML=`<div class="tw ot"><table class="ot"><tr><th>Backup</th><th>Type</th><th>Size</th><th>Date</th><th></th></tr>${j.list.map(x=>`<tr><td>${x.name}</td><td>${bkType(x.name)}</td><td>${fsz(x.size)}</td><td>${new Date(x.at).toLocaleString('en-IN')}</td><td><a class="btn s" style="display:inline-block;text-decoration:none" href="/api/backup/download?name=${encodeURIComponent(x.name)}">Download</a> <button class="btn s" onclick="delBk('${x.name}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No backups yet</td></tr>'}</table></div><p class="sub">Saved in <b>${j.dir}</b>. The newest ${j.keep} automatic backups are kept; manual and before-purge backups are kept until you delete them.</p>`}catch(e){toast(e.message)}}
@@ -6,8 +6,8 @@ function backupNow(){run(async()=>{const j=await api('/api/backup',{});toast('Ba
 function delBk(n){if(!confirm('Delete backup '+n+'?'))return;run(async()=>{await api('/api/backup/delete',{name:n});loadBk()})}
 const pgBody=()=>({scope:S.pg.scope,from:S.pg.from,to:S.pg.to,target:S.pg.target});
 V.maint=()=>{S.pg=S.pg||{scope:'press',from:TD.slice(0,8)+'01',to:TD,target:'',pv:null};const g=S.pg,pr=g.scope=='press';
- const opts=pr?`<option value="">All presses</option>${PID.map(p=>`<option ${p==g.target?'selected':''}>${p}</option>`).join('')}`:`<option value="">All workplaces</option>${S.op.wps.map(w=>`<option value="${w.id}" ${w.id==g.target?'selected':''}>${w.name}</option>`).join('')}`;
- return `<h1>Backup and purge</h1><p class="sub">Only the super admin sees this screen.</p>
+ const opts=pr?`<option value="">All presses</option>${PID.map(p=>`<option ${p==g.target?'selected':''}>${p}</option>`).join('')}`:`<option value="">All workplaces</option>${((S.op&&S.op.wps)||[]).map(w=>`<option value="${w.id}" ${w.id==g.target?'selected':''}>${w.name}</option>`).join('')}`;
+ return `<h1>Backup and purge</h1><p class="sub">Only Admin and Management see this screen.</p>
  <h2>Backups</h2><div class="card"><button class="btn" onclick="backupNow()">Back up now</button> <small>A complete copy of the database. An automatic backup is also made once a day.</small></div><div id="bkx" style="margin-top:12px">Loading...</div>
  <h2>Purge a selection</h2><div class="card"><p class="sub" style="margin-top:0">Deletes entries in a date range. A backup is made first.</p>
  <div class="row"><div><label style="margin-top:0">What</label><select onchange="S.pg.scope=this.value;S.pg.target='';S.pg.pv=null;draw()"><option value="press" ${pr?'selected':''}>Press entries</option><option value="operator" ${pr?'':'selected'}>Operator entries</option></select></div>

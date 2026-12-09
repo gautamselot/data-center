@@ -43,4 +43,13 @@ function rqAdd(){const t=$('#rqt').value.trim();if(!t)return toast('Write the re
  run(async()=>{try{await api('/api/requests',{text:t,photo:S.rqp||''});$('#rqt').value='';S.rqp='';toast('Request added');loadRq()}finally{S.rqb=0}})}
 function rqDel(id){ask('Delete request #'+id+'?',()=>run(async()=>{try{await api('/api/requests/delete',{id});toast('Request deleted')}finally{loadRq()}}),'Delete')}
 function rqSet(id,v){run(async()=>{try{await api('/api/requests/status',{id,status:v})}finally{loadRq()}})}
+// Custom notification (Admin/Management): pick people, write title + message. Server: /api/notify in src/routes/push.js
+V.ntf=()=>{S.nt=S.nt||{to:[],q:''};const us=U.filter(x=>x.on&&x.id!=S.u.id),sel=new Set(S.nt.to);
+ return `<h1>Send notification</h1><p class="sub">Goes to the bell and, where turned on, to the phone.</p><div class="card"><label style="margin-top:0">Title</label><input id="nt_t" maxlength="80"><label>Message</label><textarea id="nt_b" rows="3" maxlength="300"></textarea>
+ <label>Send to (<span id="nt_c">${sel.size}</span>)</label><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn s" onclick="S.nt.to=U.filter(x=>x.on&&x.id!=S.u.id).map(x=>x.id);draw()">Select all</button><button class="btn s" onclick="S.nt.to=[];draw()">Clear</button></div>
+ <div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px">${us.map(x=>`<label style="display:flex;gap:10px;align-items:center;margin:0;padding:8px 2px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" ${sel.has(x.id)?'checked':''} onchange="ntTick('${x.id}',this.checked)"><span>${lgEsc(x.name)}</span><small style="margin-left:auto">${RL(x)}</small></label>`).join('')}</div>
+ <button class="btn w" style="margin-top:12px" onclick="ntSend()">Send</button></div>`};
+function ntTick(id,on){const s=new Set(S.nt.to);on?s.add(id):s.delete(id);S.nt.to=[...s];$('#nt_c').textContent=s.size}
+function ntSend(){const t=$('#nt_t').value.trim();if(!t)return toast('Write a title');if(!S.nt.to.length)return toast('Choose at least one person');
+ run(async()=>{const j=await api('/api/notify',{title:t,body:$('#nt_b').value,to:S.nt.to});S.nt.to=[];draw();toast('Sent to '+j.n+' people')})}
 function rqPhoto(id){run(async()=>{const j=await api('/api/requests/photo?id='+id);show(`<img src="${j.img}" alt="Request photo" style="max-width:100%;height:auto;border-radius:8px"><button class="btn w" onclick="$('#modal').style.display='none'">Close</button>`)})}
