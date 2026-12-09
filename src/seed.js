@@ -132,6 +132,12 @@ function seed() {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+
+  // One-time: Sandeep Raut and Mangesh Gawai are Asst HODs based at Supa.
+  if (!q1("SELECT 1 x FROM kv WHERE k='asst_supa'")) {
+    q("SELECT id FROM users WHERE lower(name) IN('sandeep raut','mangesh gawai')").forEach(u => { ex("UPDATE users SET asst=1,loc='Supa' WHERE id=?", u.id); audit('system', `${u.id}: Asst HOD, based at Supa`); });
+    ex("INSERT INTO kv VALUES('asst_supa',?)", now());
+  }
 }
 
 module.exports = seed;

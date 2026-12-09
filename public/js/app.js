@@ -28,7 +28,7 @@ function draw(){
  $('#br').innerHTML=`<button class="brh" onclick="go('home')" aria-label="Home"><img class="wm" src="${WORD}" alt="Data Center"></button>`;
  $('#who').innerHTML=`<div class="tb"><button class="bell" data-n="${S.nu>9?'9+':S.nu||''}" onclick="menu('n')" aria-label="Notifications">${BELL}</button><button class="me ${S.tab=='acct'?'on':''}" onclick="menu('u')" aria-label="Account menu"><i>${S.u.ini}</i><span><b>${S.u.name.split(' ')[0]}</b><small>${RL(S.u)}</small></span></button><div class="pop" id="pop" hidden></div></div>`;
  const all=GRP(S.u),gs=all.filter(g=>g.vis),ag=all.find(g=>g.on&&g.subs.some(s=>s[0]==S.tab));
- $('#nav').innerHTML=gs.length<2?'':gs.map(g=>g.on?`<button class="${ag&&ag.k==g.k?'on':''}" onclick="go('${g.subs[0][0]}')">${g.l}</button>`:`<button disabled title="${g.live?'No access':'Coming soon'}">${g.l}</button>`).join('');
+ $('#nav').innerHTML=gs.length<2?'':gs.filter(g=>g.on).map(g=>`<button class="${ag&&ag.k==g.k?'on':''}" onclick="go('${g.subs[0][0]}')">${g.l}</button>`).join('');
  $('#sub').innerHTML=ag&&ag.subs.length>1?ag.subs.map(([k,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${l}</button>`).join(''):'';
  document.querySelectorAll('#nav .on,#sub .on').forEach(b=>b.scrollIntoView({inline:'center',block:'nearest'}));
  $('#app').innerHTML=vw(S.tab);if(S.tab=='entry'){['A','B'].forEach(s=>{const c=$('#off'+s);if(c&&c.checked)offchg(s)});calc()}if(S.tab=='db')loadDb();if(S.tab=='maint')loadBk();if(S.tab=='req')loadRq();if(/^d(dash|entry|rep|cat|mst)$/.test(S.tab))dLoad();hiFont();hiApply();

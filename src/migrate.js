@@ -89,6 +89,9 @@ if(!cols('disp_customers').includes('cat'))ex('ALTER TABLE disp_customers ADD CO
 // Transfers between plants (Supa <-> Bhalwani). kg: bundles + weight; pcs: section, packaging (Bundles/Crate), pcs + weight.
 db.exec(`CREATE TABLE IF NOT EXISTS disp_transfers(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,from_loc TEXT NOT NULL,to_loc TEXT NOT NULL,unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','pcs')),cust TEXT NOT NULL,bundles REAL NOT NULL DEFAULT 0,section TEXT,pack TEXT,pcs INTEGER NOT NULL DEFAULT 0,wt REAL NOT NULL DEFAULT 0,entered_by TEXT NOT NULL,entered_at TEXT,status TEXT,lvl INTEGER NOT NULL DEFAULT 0,appr TEXT,rej TEXT,auth_by TEXT,auth_at TEXT);
 CREATE INDEX IF NOT EXISTS disp_t_d ON disp_transfers(date)`);
+// asst = Assistant HOD (role stays 'hod', same permissions); loc = plant the person is based at (Supa/Bhalwani), used for defaults.
+if(!cols('users').includes('asst'))ex('ALTER TABLE users ADD COLUMN asst INTEGER NOT NULL DEFAULT 0');
+if(!cols('users').includes('loc'))ex('ALTER TABLE users ADD COLUMN loc TEXT');
 
 }
 module.exports=migrate;

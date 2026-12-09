@@ -7,7 +7,7 @@ const {ALLM,PERMS,DM,legacyPerms}=require('../access');
 const RES={press:()=>PRESSES.map(p=>p[0]),mnt:()=>PRESSES.map(p=>p[0]),disp:()=>['Industrial','Formwork','Commercial','BAL','Transfers']},wpsOf=m=>{const d=Object.keys(DM).find(k=>DM[k]==m);return q('SELECT id FROM workplaces WHERE dept=?',d).map(x=>String(x.id))},resOf=m=>RES[m]?RES[m]():wpsOf(m);
 const {inits}=require('./bulk');
 const {route}=require('../router');
-const HOUSE='Housing',roleOf=x=>x=='admin'?['admin',0]:x=='hod'?['hod',0]:x=='supervisor'?['operator',1]:['operator',0];
+const HOUSE='Housing',roleOf=x=>x=='admin'?['admin',0]:x=='hod'||x=='asst'?['hod',0]:x=='supervisor'?['operator',1]:['operator',0];
 const tx=fn=>{db.exec('BEGIN');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}};
 const arr=v=>Array.isArray(v)?v:[];
 function apply(id,b,r,sup){
@@ -15,7 +15,7 @@ function apply(id,b,r,sup){
  const pr=r=='hod'&&mods.includes('press')?[...new Set(arr(b.pr).map(String).filter(p=>PRESSES.some(x=>x[0]==p)))]:[];
  const hw=r!='admin'&&mods.includes('house');
  const wp=hw?[...new Set(arr(b.wp).map(Number).filter(i=>q1('SELECT 1 x FROM workplaces WHERE id=? AND dept=?',i,HOUSE)))]:[];
- ex('UPDATE users SET role=?,sup=?,mods=?,dept=?,lang=? WHERE id=?',r,sup,mods.join(','),hw?HOUSE:null,b.lang=='hi'?'hi':'en',id);if(b.phone!==undefined)ex('UPDATE users SET phone=? WHERE id=?',String(b.phone||'').replace(/[^\d+ ]/g,'').trim().slice(0,20)||null,id);
+ ex('UPDATE users SET role=?,sup=?,mods=?,dept=?,lang=?,asst=?,loc=? WHERE id=?',r,sup,mods.join(','),hw?HOUSE:null,b.lang=='hi'?'hi':'en',b.role=='asst'?1:0,['Supa','Bhalwani'].includes(b.loc)?b.loc:null,id);if(b.phone!==undefined)ex('UPDATE users SET phone=? WHERE id=?',String(b.phone||'').replace(/[^\d+ ]/g,'').trim().slice(0,20)||null,id);
  // Permission grid [[module,resource,'view,create,...'],...]; resource '*' = whole department. Without a grid the old role defaults apply.
  let rows=null;if(Array.isArray(b.perm)){const seen=new Set();rows=[];b.perm.slice(0,500).forEach(x=>{if(!Array.isArray(x))return;const m=String(x[0]),rs=String(x[1]),ps=PERMS.filter(p=>String(x[2]||'').split(',').includes(p));
   if(!mods.includes(m)||!ps.length||seen.has(m+'|'+rs)||(rs!='*'&&!resOf(m).includes(rs)))return;seen.add(m+'|'+rs);rows.push([m,rs,ps.join(',')])})}
