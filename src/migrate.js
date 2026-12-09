@@ -82,6 +82,8 @@ CREATE INDEX IF NOT EXISTS notifs_u ON notifs(user_id,ts)`);
 if(!cols('users').includes('phone'))ex('ALTER TABLE users ADD COLUMN phone TEXT');
 // MNT: a breakdown (press + date) marked completed by the MNT team.
 ex('CREATE TABLE IF NOT EXISTS mnt_done(date TEXT NOT NULL,press TEXT NOT NULL,by TEXT,at TEXT,note TEXT,PRIMARY KEY(date,press))');
+// Dispatch location (Bhalwani/Supa); older rows stay NULL.
+['disp_entries','disp_bal'].forEach(t=>{if(!cols(t).includes('loc'))ex(`ALTER TABLE ${t} ADD COLUMN loc TEXT`)});
 
 }
 module.exports=migrate;

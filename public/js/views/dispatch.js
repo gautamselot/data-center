@@ -1,6 +1,6 @@
 // Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Cumulative report, Category report, Master data. Server side: src/routes/dispatch.js
-const DC=['Industrial','Formwork','Commercial'];
-const dS=()=>S.dp=S.dp||{date:TD,cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
+const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
+const dS=()=>S.dp=S.dp||{date:TD,loc:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1><p class="sub">${s}</p><div id="dex">Loading...</div>`;
 V.dentry=dShell('Daily dispatches','Pick the category, then enter the dispatch.');
 V.drep=dShell('Cumulative report','Month-wise dispatches by category, executive, customer and BAL item.');
@@ -31,7 +31,7 @@ const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL'].filter(c=>hasP('disp',c,'cre
  units=['kg','pcs'].map(x=>`<button class="oe-ch ${x==p.unit?'on':''}" onclick="dUnit('${x}')">${x}</button>`).join(''),
  btn=`<button class="btn w" onclick="dSave()">${edit?'Update dispatch':'Save dispatch'}</button>${edit?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`,
  ec=m.execs.find(x=>x.name==p.exec);
- const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div></div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
+ const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div><div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div></div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
  const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
  <div><label style="margin-top:0">Customer</label><select onchange="dCust(this.value)"><option value="">Select customer</option>${m.cust.map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div>
  <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div></div>
@@ -52,21 +52,21 @@ function dLine(i,k,v){const l=dS().lines[i];l[k]=v;if(k=='wt')l.auto=false;if(k=
 // Edit/Delete: own entries until authorized; Edit permission = anyone's, also after authorization.
 const dList=()=>{const p=dS(),m=p.m,mine=r=>{const e=hasP('disp',r.cat||'BAL','edit');return e||(r.who==S.u.id&&r.st!='authorized')},ini=id=>{const x=usr(id);return x?x.ini:id},cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||''])),
  bg=dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>g),
- rows=[...m.ents.map(r=>({k:'e',r,ok:mine(r),ap:apBadge('disp',r)+apBtns('disp',r.cat,'e:'+r.id,{...r,owner:r.who}),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
- ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
- return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10">No dispatches yet</td></tr>'}</table></div>`};
+ rows=[...m.ents.map(r=>({k:'e',r,lc:r.loc||'-',ok:mine(r),ap:apBadge('disp',r)+apBtns('disp',r.cat,'e:'+r.id,{...r,owner:r.who}),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
+ ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],lc:g[0].loc||'-',ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
+ return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Location</th><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr><td>${x.lc}</td><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="11">No dispatches yet</td></tr>'}</table></div>`};
 function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id);if(!r)return;
- if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
+ if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
   p.lines=g.map(x=>{const it=p.m.items.find(i=>i.name==x.item)||{};return{item:x.item,pcs:x.pcs,wt:x.wt||'',uw:+it.wt||0,auto:false}})}
- else{const c=p.m.cust.find(x=>x.abbr==r.cust);p.id=id;p.eids=[];p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.exec=r.exec||(c&&c.exec)||'';p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
+ else{const c=p.m.cust.find(x=>x.abbr==r.cust);p.id=id;p.eids=[];p.loc=r.loc||'';p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.exec=r.exec||(c&&c.exec)||'';p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
  dPaint();$('#app').scrollTop=0}
 function dDel(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id),ids=k=='b'&&r&&r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc).map(x=>x.id):[id];
  ask(ids.length>1?'Delete this doc and its '+ids.length+' items?':'Delete this dispatch?',()=>run(async()=>{await api('/api/disp/delete',{kind:k,id,ids});await dLoad()}),'Delete')}
-function dSave(){const p=dS();
+function dSave(){const p=dS();if(!p.loc)return toast('Select the location');
  if(p.cat=='BAL'){if(!p.lines.length)return toast('Select at least one item');if(p.lines.length>1&&!p.doc.trim())return toast('Enter the doc no when a doc has several items');if(p.lines.some(l=>!(+l.pcs>0)))return toast('Enter the number of pcs for every item');
-  return run(async()=>{await api('/api/disp/bal',{ids:p.eids,date:p.date,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))});dClear();await dLoad();toast('Dispatch saved')})}
+  return run(async()=>{await api('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))});dClear();await dLoad();toast('Dispatch saved')})}
  if(!p.cust)return toast('Select the customer');if(!(+p.qty>0))return toast('Enter the total '+(p.unit=='kg'?'weight':'pcs'));if((+p.gross||0)<(+p.tare||0))return toast('Tare cannot be more than gross');
- run(async()=>{await api('/api/disp/entry',{id:p.id,date:p.date,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0});dClear();await dLoad();toast('Dispatch saved')})}
+ run(async()=>{await api('/api/disp/entry',{id:p.id,date:p.date,loc:p.loc,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0});dClear();await dLoad();toast('Dispatch saved')})}
 // ---- reports. dModel() feeds the screen, Excel and print (curModel in reports/models.js). Zero cells stay blank.
 // Reports count only entries that count under the Dispatch approval rule (never rejected ones).
 const dCm=()=>{const m=dS().m;return{...m,ents:m.ents.filter(r=>cnt('disp',r.st)),bal:m.bal.filter(r=>cnt('disp',r.st))}};
@@ -89,7 +89,8 @@ const dItemTb=(b,t,pc)=>dTb(t,mlab(dS().mo),pc?['Item','Pcs']:['Item','Docs','Pc
 const dRep=()=>{const m=dCm(),{xo,xc}=dXo();
  const ex=dGrp(m.ents,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,es])=>dTr(lgEsc(x),xc(x),...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(dKg(es)),dV(dPc(es)),es.length)).join(''),
  cu=dGrp(m.ents,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,es])=>dTr(lgEsc(c),lgEsc(xo(es[0])),dV(dSum(es,r=>r.bundles)),dV(dKg(es)),dV(dPc(es)))).join('');
- return dCtl(0)+dMain()+dTb('Executive-wise',mlab(dS().mo),['Executive','Contact',...DC.map(c=>c+' (kg)'),'Total (kg)','Pcs-based','Dispatches'],ex)+dTb('Customer-wise',mlab(dS().mo),['Customer','Executive','Bundles','Qty (kg)','Qty (pcs)'],cu)+dItemTb(m.bal,'BAL item-wise',1)};
+ const lo=dGrp([...m.ents.map(r=>({...r,k:'e'})),...m.bal.map(r=>({...r,k:'b'}))],r=>r.loc||'Not set').sort((a,b)=>DL.indexOf(a[0])-DL.indexOf(b[0])).map(([l,g])=>{const es=g.filter(r=>r.k=='e');return dTr(l,...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(dKg(es)),dV(dSum(g.filter(r=>r.k=='b'),r=>r.pcs)))}).join('');
+ return dCtl(0)+dMain()+dTb('Location-wise',mlab(dS().mo),['Location',...DC.map(c=>c+' (kg)'),'Total (kg)','BAL (pcs)'],lo)+dTb('Executive-wise',mlab(dS().mo),['Executive','Contact',...DC.map(c=>c+' (kg)'),'Total (kg)','Pcs-based','Dispatches'],ex)+dTb('Customer-wise',mlab(dS().mo),['Customer','Executive','Bundles','Qty (kg)','Qty (pcs)'],cu)+dItemTb(m.bal,'BAL item-wise',1)};
 const dCatV=()=>{const p=dS(),okc=[...DC,'BAL'].filter(c=>hasP('disp',c,'report'));if(okc.length&&!okc.includes(p.rc))p.rc=okc[0];const m=dCm(),{xo,xc}=dXo();
  if(p.rc=='BAL'){const dg=dGrp(m.bal,r=>r.doc?r.date+'|d|'+r.doc:r.date+'|i|'+r.id).map(([,g])=>g).sort((a,b)=>b[0].date.localeCompare(a[0].date));
   return dCtl(1)+dMain()+dItemTb(m.bal,'Item-wise')+dTb('Doc-wise',mlab(p.mo),['Date','Doc no','Items','Pcs','Weight (kg)'],dg.map(g=>dTr(fd(g[0].date),lgEsc(g[0].doc||'-'),g.map(x=>lgEsc(x.item)+' × '+x.pcs).join('<br>'),dSum(g,r=>r.pcs),dV(dSum(g,r=>r.wt)))).join(''))}

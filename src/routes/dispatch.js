@@ -9,27 +9,28 @@ const own=(u,t,id)=>{const r=q1(`SELECT * FROM ${t} WHERE id=?`,+id);if(!r)bad('
 // Categories (Industrial, Formwork, Commercial, BAL) are the dispatch resources. View = everyone's entries; Create only = own entries.
 const cv=(u,c)=>has(u,'disp',c,'view'),cc=(u,c)=>has(u,'disp',c,'create'),M=u=>{if(!has(u,'disp','*','master'))bad('Only Management can change the master data',403)};
 const xv=v=>{v=String(v||'').trim();if(v&&!q1('SELECT 1 x FROM disp_execs WHERE name=?',v))bad('Unknown marketing executive');return v||null};
+const LOC=['Bhalwani','Supa'],lc=v=>{if(!LOC.includes(v))bad('Choose the location');return v};
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
  return{cust:q('SELECT abbr,exec FROM disp_customers ORDER BY abbr COLLATE NOCASE'),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
-  ents:q('SELECT id,date,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
-  bal:q('SELECT id,date,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id))}});
+  ents:q('SELECT id,date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
+  bal:q('SELECT id,date,loc,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id))}});
 route('POST','/api/disp/entry','any',(u,b)=>{gate(u);const date=dt(b.date);if(!CATS.includes(b.cat))bad('Choose a category');if(!cc(u,b.cat))bad('You cannot enter '+b.cat+' dispatches',403);
  const unit=b.unit=='pcs'?'pcs':'kg',cust=String(b.cust||''),cu=q1('SELECT exec FROM disp_customers WHERE abbr=?',cust);if(!cu)bad('Choose a customer from the list');
- const mx=xv(b.exec)||cu.exec||null;
+ const mx=xv(b.exec)||cu.exec||null,loc=lc(b.loc);
  const qty=nn(b.qty,'Enter the total quantity'),bun=nn(b.bundles||0,'Invalid bundles'),g=nn(b.gross||0,'Invalid gross'),t=nn(b.tare||0,'Invalid tare');
  if(!(qty>0))bad('Enter the total quantity');if(t>g)bad('Tare cannot be more than gross');const net=Math.round((g-t)*100)/100;
- if(b.id){const o=own(u,'disp_entries',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_entries SET date=?,cat=?,unit=?,cust=?,exec=?,bundles=?,qty=?,gross=?,tare=?,net=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,b.cat,unit,cust,mx,bun,qty,g,t,net,now(),st,st,st,+b.id)}
- else ex('INSERT INTO disp_entries(date,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',date,b.cat,unit,cust,mx,bun,qty,g,t,net,u.id,now(),newSt('disp'));
+ if(b.id){const o=own(u,'disp_entries',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_entries SET date=?,loc=?,cat=?,unit=?,cust=?,exec=?,bundles=?,qty=?,gross=?,tare=?,net=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,now(),st,st,st,+b.id)}
+ else ex('INSERT INTO disp_entries(date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,u.id,now(),newSt('disp'));
  audit(u.id,`Dispatch ${b.id?'updated':'saved'} ${date} ${b.cat} ${cust} ${qty} ${unit}`);return{ok:1}});
 // BAL: one doc no can hold several items. lines=[{item,pcs,wt}]; ids = existing rows of that doc being replaced (edit).
-route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cannot enter BAL dispatches',403);const date=dt(b.date),doc=String(b.doc||'').trim().slice(0,40),ls=Array.isArray(b.lines)?b.lines.slice(0,60):[];
+route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cannot enter BAL dispatches',403);const date=dt(b.date),loc=lc(b.loc),doc=String(b.doc||'').trim().slice(0,40),ls=Array.isArray(b.lines)?b.lines.slice(0,60):[];
  if(!ls.length)bad('Select at least one item');if(ls.length>1&&!doc)bad('Enter the doc no when a doc has several items');
  const L=ls.map(l=>{const item=String(l.item||'');if(!q1('SELECT 1 x FROM disp_items WHERE name=?',item))bad('Choose items from the list');const pcs=Math.round(nn(l.pcs,'Enter the number of pcs'));if(!(pcs>0))bad('Enter the number of pcs');return{item,pcs,wt:Math.round(nn(l.wt||0,'Invalid weight')*100)/100}});
  if(new Set(L.map(x=>x.item)).size!=L.length)bad('An item is listed twice in this doc');
  const ids=(Array.isArray(b.ids)?b.ids:[]).map(Number).filter(Boolean).slice(0,200);let by=u.id,st=newSt('disp');
  db.exec('BEGIN');try{const old=ids.map((id,i)=>{const r=own(u,'disp_bal',id);if(!i)by=r.entered_by;ex('DELETE FROM disp_bal WHERE id=?',id);return r});if(old.length&&old.every(r=>r.status=='authorized'))st='authorized';
-  L.forEach(l=>ex('INSERT INTO disp_bal(date,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?)',date,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+  L.forEach(l=>ex('INSERT INTO disp_bal(date,loc,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?)',date,loc,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  audit(u.id,`BAL dispatch ${ids.length?'updated':'saved'} ${date} doc ${doc||'-'} ${L.length} item(s) ${L.reduce((a,l)=>a+l.pcs,0)} pcs`);return{ok:1}});
 route('POST','/api/disp/delete','any',(u,b)=>{gate(u);const t=b.kind=='b'?'disp_bal':'disp_entries',ids=(t=='disp_bal'&&Array.isArray(b.ids)&&b.ids.length?b.ids:[b.id]).map(Number).filter(Boolean).slice(0,200);if(!ids.length)bad('No such entry',404);
  db.exec('BEGIN');try{ids.forEach(id=>{own(u,t,id);ex(`DELETE FROM ${t} WHERE id=?`,id)});db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
