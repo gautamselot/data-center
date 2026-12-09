@@ -1,7 +1,7 @@
 // Global state: U = users, S = screen state, V = view registry (V.name = ()=>html).
 // Also data accessors: usr, E (entry), tg (target), val (scaled value), C/N (report cells), toast.
 let U=[];
-let S={u:null,tab:'dash',dt:YD,ed:TD,ep:'P10',rt:'p',rp:'P10',mo:TD.slice(0,7),err:'',ents:{},tgo:{},dflt:{...DEFAULT_TARGETS},audit:[{t:'System started',u:'System',at:new Date().toLocaleString()}]};
+let S={u:null,tab:'dash',dt:YD,ed:YD,ep:'P10',rt:'p',rp:'P10',mo:TD.slice(0,7),err:'',ents:{},tgo:{},dflt:{...DEFAULT_TARGETS},audit:[{t:'System started',u:'System',at:new Date().toLocaleString()}]};
 // Permissions (server: src/access.js). hasP(module,resource,perm) for the signed-in user; '*' rows cover the whole department. resP = resources with any of the perms.
 const hasP=(m,r,p)=>{const u=S.u;if(!u)return false;if(u.sa)return true;if(!(u.mods||[]).includes(m))return false;const o=(u.pm||{})[m]||{};return[o[String(r)],o['*']].some(x=>x&&x.split(',').includes(p))},resP=(m,all,...ps)=>all.filter(r=>ps.some(p=>hasP(m,r,p)));
 // Approvals (server: src/approval.js). cnt = does an entry with this status count in official reports.
