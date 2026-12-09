@@ -10,7 +10,7 @@ V.dash=()=>{const d=S.dt,days=mdays(d.slice(0,7)).filter(x=>x<=d),mo=mdays(d.sli
 tt+=t;if(e){n++;to+=o}
   const pm=R2(days.reduce((a,x)=>a+(outT(x,p)||0),0)),pt=R2(days.reduce((a,x)=>a+tg(x,p),0)),mT=R2(mo.reduce((a,x)=>a+tg(x,p),0));
   const rh=dHr(p,['run']),kgh=rh>0.001?Math.round(days.reduce((a,x)=>{const y=ER(x,p);return a+(y?val(y,'out'):0)},0)/rh):0;
-  return `<div class="card"><small>${pl(p)}</small><div class="big ${e?col(o,t):''}">${e?F2(o)+' t':t>0?'No entry':'Off day'}</div><small>Target ${F2(t)} t</small>
+  return `<div class="card"><small>${pl(p)}</small><div class="big ${e&&!WO(d,p)?col(o,t):''}"${WO(d,p)?' style="color:var(--mut)"':''}>${WO(d,p)?'Weekly off':e?F2(o)+' t':t>0?'No entry':'Off day'}</div><small>Target ${F2(t)} t</small>
   <div style="margin-top:10px"><small>Achieved till date</small><div class="big ${col(pm,pt)}" style="font-size:22px">${pm} t</div><small>Target till date ${pt} t</small><div style="margin-top:6px"><small>kg per hr</small> <b>${kgh?kgh+' kg/hr':'-'}</b></div></div>
   <div style="margin-top:12px">${dRow('Manpower short hrs',dHr(p,['man']))}${dRow('Log shortage hrs',dHr(p,['log']))}${dRow('Breakdown hrs',dHr(p,['brk']))}${dRow('Others hrs ▸',dHr(p,['run','die','pow','noo','oth','wo']),`onclick="othBk('${p}')"`)}</div></div>`}).join('');
  days.forEach(x=>ps.forEach(p=>{mt+=tg(x,p);m+=outT(x,p)||0}));to=R2(to);m=R2(m);

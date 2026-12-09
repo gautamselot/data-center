@@ -8,6 +8,8 @@ const hasP=(m,r,p)=>{const u=S.u;if(!u)return false;if(u.sa)return true;if(!(u.m
 const RK={operator:0,supervisor:1,hod:2,management:3,admin:4},RULE=m=>(S.rules&&S.rules[m])||{req:0,levels:['supervisor'],strict:1},cnt=(m,st)=>st!='rejected'&&!(st=='pending'&&RULE(m).strict);
 const usr=id=>U.find(u=>u.id==id),E=(d,p)=>S.ents[d+'|'+p],ER=(d,p)=>{const e=E(d,p);return e&&cnt('press',e.st)?e:undefined},RPS=()=>resP('press',PID,'report'),tgB=(d,p)=>S.tgo[d+'|'+p]??(dow(d)==6?0:S.dflt[p]),tg=(d,p)=>{const b=tgB(d,p),e=ER(d,p);if(!e)return b;const lost=(s,k)=>((s.off&&OFK((e.rs||{})['off'+k])!='log')||(+s.man||0)>6)?1:0,off=lost(e.a,'a')+lost(e.b,'b');return off?R2(b*(2-off)/2):b};
 const SC=p=>p=='P10'?1:5,OFK=t=>/^Weekly/.test(t)?'wo':/^Manpower/.test(t)?'man':/^Log/.test(t)?'log':/^Machine/.test(t)?'brk':'oth',sh=(e,s,k)=>{const x=e[s];return x.off?(OFK((e.rs||{})['off'+s])==k?12:0):(+x[k]||0)},val=(e,k)=>HF.includes(k)||k=='wo'?Math.round((sh(e,'a',k)+sh(e,'b',k))*60)/60:R2(((+e.a[k]||0)+(+e.b[k]||0))*((k=='inp'||k=='out')?SC(e.p):1)),outT=(d,p)=>{const e=ER(d,p);return e?R2(val(e,'out')/1000):null},hsum=s=>s.off?12:HF.reduce((a,k)=>a+(+s[k]||0),0);
+// WO = whole day weekly off (both shifts off, reason Weekly Off): shown grey, never green/red.
+const WO=(d,p)=>{const e=ER(d,p);return !!e&&['a','b'].every(s=>e[s].off&&OFK((e.rs||{})['off'+s])=='wo')};
 const col=(v,t)=>v==null?'':v>=t?'g':'r',C=(v,n,c)=>({v,n,c}),N=x=>x==null?C(''):C(R2(x).toFixed(2),R2(x)),Hc=x=>C(fh(x));
 const toast=m=>{const t=$('#toast');t.textContent=T(m);t.style.display='block';clearTimeout(t.k);t.k=setTimeout(()=>t.style.display='none',2600)};
 const V={};
