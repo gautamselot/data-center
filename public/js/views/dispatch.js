@@ -12,7 +12,7 @@ async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.s
 function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
 function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0))}
-function dCat(c){const p=dS(),cu=p.m.cust.find(x=>x.abbr==p.cust);if(cu&&cu.cat&&cu.cat!=c){p.cust='';p.exec=''}p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
+function dCat(c){const p=dS();p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
 function dFrom(v){const p=dS();p.tf=v;if(p.tt==v)p.tt=DL.find(x=>x!=v);dPaint()}
 function dUnit(u){dS().unit=u;dPaint()}
 // Customer picker: a search box filters the list under it; when only one customer matches it is picked straight away.
@@ -20,7 +20,9 @@ let dCL=[];
 const dCo=L=>'<option value="">Select customer</option>'+L.map(a=>`<option value="${lgEsc(a)}" ${a==dS().cust?'selected':''}>${lgEsc(a)}</option>`).join(''),
 dCsel=L=>{dCL=L.map(x=>x.abbr);return `<input placeholder="Search customer" autocomplete="off" oninput="dCq(this.value)" style="margin-bottom:6px"><select id="dcs" onchange="dCust(this.value)">${dCo(dCL)}</select>`};
 function dCq(v){v=v.trim().toLowerCase();const L=dCL.filter(a=>a.toLowerCase().includes(v)),e=$('#dcs');if(!e)return;e.innerHTML=dCo(L);if(v&&L.length==1&&dS().cust!=L[0])dCust(L[0])}
-function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';dPaint()}
+function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';if(p.cat!='Transfers'&&c&&c.cat&&hasP('disp',c.cat,'create')){if(p.cat!=c.cat){p.unit='kg';p.lines=[]}p.cat=c.cat}dPaint()}
+// Outward / Transfer switch at the top of the entry screen.
+function dMode(t){const p=dS(),oc=[...DC,'BAL'].filter(c=>hasP('disp',c,'create')),c=p.m.cust.find(x=>x.abbr==p.cust);Object.assign(p,{id:0,eids:[],unit:'kg'});p.cat=t=='trf'?'Transfers':c&&c.cat&&oc.includes(c.cat)?c.cat:oc[0];if(t=='trf'){p.cust=''}dPaint()}
 function dDate(v){dS().date=v||TD;dLoad()}
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
 function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
@@ -39,26 +41,29 @@ const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL','Transfers'].filter(c=>hasP('
  if(!p.loc)p.loc=(usr(S.u.id)||{}).loc||'Supa';// default location: where the person is based, else Supa
  const trf=p.cat=='Transfers';if(trf&&!p.tf){p.tf=(usr(S.u.id)||{}).loc||m.tloc||'Supa';p.tt=DL.find(x=>x!=p.tf)}const bal=p.cat=='BAL',nt=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0)),edit=p.id||p.eids.length,
  num=(k,l,st)=>`<div><label>${l}</label><input type="number" min="0" step="${st||'any'}" inputmode="decimal" value="${p[k]}" oninput="dSet('${k}',this.value)"></div>`,
- chips=ok.map(c=>`<button class="oe-ch ${c==p.cat?'on':''}" onclick="dCat('${c}')">${c}</button>`).join(''),
+ chips=ok.filter(c=>c!='Transfers').map(c=>`<button class="oe-ch ${c==p.cat?'on':''}" onclick="dCat('${c}')">${c}</button>`).join(''),
  units=['kg','pcs'].map(x=>`<button class="oe-ch ${x==p.unit?'on':''}" onclick="dUnit('${x}')">${x}</button>`).join(''),
  btn=`<button class="btn w" onclick="dSave()">${edit?'Update '+(trf?'transfer':'dispatch'):'Save '+(trf?'transfer':'dispatch')}</button>${edit?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`,
  ec=m.execs.find(x=>x.name==p.exec);
- const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div>${trf?`<div><label style="margin-top:0">From</label><select onchange="dFrom(this.value)">${DL.map(x=>`<option ${x==p.tf?'selected':''}>${x}</option>`).join('')}</select></div><div><label style="margin-top:0">To</label><select onchange="dSet('tt',this.value)">${DL.map(x=>`<option ${x==p.tt?'selected':''}>${x}</option>`).join('')}</select></div>`:`<div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div>`}</div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
- const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
- <div><label style="margin-top:0">Customer</label>${dCsel(m.cust.filter(x=>!x.cat||x.cat==p.cat||x.abbr==p.cust))}</div>
- <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div></div>
- <div class="row">${num('bundles','No of bundles','1')}${num('qty',p.unit=='kg'?'Total weight (kg)':'Total (pcs)')}</div>
- <h2 style="margin-top:18px">Weighbridge weight</h2><div class="row">${num('gross','Gross (kg)')}${num('tare','Tare (kg)')}<div><label>Net (kg)</label><b id="dnet" style="display:block;padding-top:9px">${nt}</b></div></div>${btn}</div>`;
- const f2=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Doc no</label><input value="${lgEsc(p.doc)}" maxlength="40" oninput="dSet('doc',this.value)"></div>
- <div><label style="margin-top:0">Items under this doc</label><button type="button" class="btn s" style="width:100%;text-align:left" onclick="dPick()">Select items (<span id="dcnt">${p.lines.length}</span>) ▾</button></div></div>
+ const oc=ok.filter(c=>c!='Transfers'),cu=m.cust.find(x=>x.abbr==p.cust),show=p.cust||edit,
+ modes=[oc.length?['out','Outward']:null,ok.includes('Transfers')?['trf','Transfer']:null].filter(Boolean).map(([k,l])=>`<button class="oe-ch ${(k=='trf')==trf?'on':''}" onclick="dMode('${k}')">${l}</button>`).join('');
+ const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div>${trf?`<div><label style="margin-top:0">From</label><select onchange="dFrom(this.value)">${DL.map(x=>`<option ${x==p.tf?'selected':''}>${x}</option>`).join('')}</select></div><div><label style="margin-top:0">To</label><select onchange="dSet('tt',this.value)">${DL.map(x=>`<option ${x==p.tt?'selected':''}>${x}</option>`).join('')}</select></div>`:`<div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div>`}</div><div class="oe-chs" style="margin-top:12px">${modes}</div></div>`;
+ const fb=`<div class="row"><div><label>Doc no</label><input value="${lgEsc(p.doc)}" maxlength="40" oninput="dSet('doc',this.value)"></div>
+ <div><label>Items under this doc</label><button type="button" class="btn s" style="width:100%;text-align:left" onclick="dPick()">Select items (<span id="dcnt">${p.lines.length}</span>) ▾</button></div></div>
  <div id="dpk" class="card" style="margin-top:8px;padding:8px" ${p.pick?'':'hidden'}><input placeholder="Search items" oninput="dFilt(this.value)"><div style="max-height:240px;overflow-y:auto;margin-top:8px">${m.items.map(x=>`<label class="dk" style="display:flex;gap:10px;align-items:center;margin:0;padding:9px 4px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" data-n="${lgEsc(x.name)}" ${p.lines.some(l=>l.item==x.name)?'checked':''} onchange="dTick(this.dataset.n)"><span>${lgEsc(x.name)}</span>${x.wt?`<small style="margin-left:auto">${x.wt} kg/pc</small>`:''}</label>`).join('')||'<small>No items yet. Add them in Master data.</small>'}</div></div>
- <div id="dlines">${dLines()}</div>${btn}</div>`;
+ <div id="dlines">${dLines()}</div>`;
+ const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Customer</label>${dCsel(m.cust.filter(x=>!x.cat||oc.includes(x.cat)||x.abbr==p.cust))}</div>
+ ${show?`<div><label style="margin-top:0">Category</label>${cu&&cu.cat&&oc.includes(cu.cat)?`<div style="padding-top:9px"><b>${cu.cat}</b></div>`:`<div class="oe-chs">${chips}</div>`}</div>
+ <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div>`:''}</div>
+ ${!show?'':bal?fb:`<div class="row"><div><label>Unit</label><div class="oe-chs">${units}</div></div></div>
+ <div class="row">${num('bundles','No of bundles','1')}${num('qty',p.unit=='kg'?'Total weight (kg)':'Total (pcs)')}</div>
+ <h2 style="margin-top:18px">Weighbridge weight</h2><div class="row">${num('gross','Gross (kg)')}${num('tare','Tare (kg)')}<div><label>Net (kg)</label><b id="dnet" style="display:block;padding-top:9px">${nt}</b></div></div>`}${show?btn:''}</div>`;
  const f3=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
  <div><label style="margin-top:0">Customer</label>${dCsel(m.cust)}</div></div>
  ${p.unit=='kg'?`<div class="row">${num('bundles','No of bundles','1')}${num('qty','Total weight (kg)')}</div>`:`<div class="row"><div><label>Section no</label><input list="dsecs" value="${lgEsc(p.section)}" maxlength="40" autocomplete="off" oninput="dSet('section',this.value)"><datalist id="dsecs">${(m.secs||[]).map(s=>`<option value="${lgEsc(s)}">`).join('')}</datalist></div>
  <div><label>Mode of packaging</label><div class="oe-chs">${['Bundles','Crate'].map(x=>`<button class="oe-ch ${x==p.pack?'on':''}" onclick="dSet('pack','${x}');dPaint()">${x}</button>`).join('')}</div></div></div>
  <div class="row">${num('pcs','No of pcs','1')}${num('qty','Weight (kg)')}</div>`}${btn}</div>`;
- return head+(trf?f3:bal?f2:f1)};
+ return head+(trf?f3:f1)};
 function dPick(){const p=dS();p.pick=!p.pick;$('#dpk').hidden=!p.pick}
 function dFilt(v){v=v.trim().toLowerCase();document.querySelectorAll('#dpk .dk').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(v)?'flex':'none')}
 function dTick(n){const p=dS(),i=p.lines.findIndex(l=>l.item==n);if(i>=0)p.lines.splice(i,1);else{const it=p.m.items.find(x=>x.name==n)||{};p.lines.push({item:n,pcs:'',wt:'',uw:+it.wt||0,auto:true})}
@@ -71,11 +76,11 @@ const dList=()=>{const p=dS(),m=p.m,mine=r=>{const e=hasP('disp',r.cat||'BAL','e
  bg=dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>g),
  rows=[...m.ents.map(r=>({k:'e',r,lc:r.loc||'-',ok:mine(r),ap:apBadge('disp',r)+apBtns('disp',r.cat,'e:'+r.id,{...r,owner:r.who}),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
  ...(m.trf||[]).map(r=>({k:'t',r,lc:r.from_loc+' → '+r.to_loc,ok:mine(r),ap:apBadge('disp',r)+apBtns('disp','Transfers','t:'+r.id,{...r,owner:r.who}),cat:'Transfers',nm:lgEsc(r.cust)+(r.unit=='pcs'?`<br><small>Section ${lgEsc(r.section||'-')} · ${r.pack||''}</small>`:''),ex:'',b:r.unit=='kg'?r.bundles:'-',q:r.unit=='pcs'?r.pcs+' pcs'+(r.wt?' · '+r.wt+' kg':''):r.wt+' kg',n:'-',doc:''})),
- ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],lc:g[0].loc||'-',ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
+ ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],lc:g[0].loc||'-',ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:(g[0].cust?`<b>${lgEsc(g[0].cust)}</b><br>`:'')+g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
  return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Location</th><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr><td>${x.lc}</td><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="11">No dispatches yet</td></tr>'}</table></div>`};
 function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:k=='t'?p.m.trf:p.m.ents).find(x=>x.id==id);if(!r)return;
  if(k=='t')Object.assign(p,{id,eids:[],cat:'Transfers',tf:r.from_loc,tt:r.to_loc,unit:r.unit,cust:r.cust,bundles:r.bundles||'',section:r.section||'',pack:r.pack||'Bundles',pcs:r.pcs||'',qty:r.wt||''});
- else if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
+ else if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.cust=r.cust||'';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
   p.lines=g.map(x=>{const it=p.m.items.find(i=>i.name==x.item)||{};return{item:x.item,pcs:x.pcs,wt:x.wt||'',uw:+it.wt||0,auto:false}})}
  else{const c=p.m.cust.find(x=>x.abbr==r.cust);p.id=id;p.eids=[];p.loc=r.loc||'';p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.exec=r.exec||(c&&c.exec)||'';p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
  dPaint();$('#app').scrollTop=0}
@@ -88,8 +93,9 @@ function dSave(){const p=dS();
   if(p.unit=='pcs'){if(!String(p.section).trim())return toast('Enter the section no');if(!(+p.pcs>0))return toast('Enter the number of pcs')}else if(!(+p.qty>0))return toast('Enter the total weight');
   return dPost('/api/disp/transfer',{id:p.id,date:p.date,from:p.tf,to:p.tt,unit:p.unit,cust:p.cust,bundles:+p.bundles||0,section:p.section,pack:p.pack,pcs:+p.pcs||0,qty:+p.qty||0})}
  if(!p.loc)return toast('Select the location');
+ if(!p.cust)return toast('Select the customer');
  if(p.cat=='BAL'){if(!p.lines.length)return toast('Select at least one item');if(p.lines.length>1&&!p.doc.trim())return toast('Enter the doc no when a doc has several items');if(p.lines.some(l=>!(+l.pcs>0)))return toast('Enter the number of pcs for every item');
-  return dPost('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))})}
+  return dPost('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,cust:p.cust,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))})}
  if(!p.cust)return toast('Select the customer');if(!(+p.qty>0))return toast('Enter the total '+(p.unit=='kg'?'weight':'pcs'));if((+p.gross||0)<(+p.tare||0))return toast('Tare cannot be more than gross');
  dPost('/api/disp/entry',{id:p.id,date:p.date,loc:p.loc,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0})}
 // ---- reports. dModel() feeds the screen, Excel and print (curModel in reports/models.js). Zero cells stay blank.
@@ -138,7 +144,7 @@ const dDash=()=>{const p=dS(),d=p.dd,m=dCm(),cs=[...DC,'BAL'].filter(c=>hasP('di
  <div class="grid"><div class="card"><small>Total dispatched</small><div class="big">${dFk(wt(de,db))}</div><small>${fd(d)}</small></div><div class="card"><small>Month to date</small><div class="big">${dFk(wt(E,B))}</div><small>${mlab(d.slice(0,7))}</small></div><div class="card"><small>Dispatches</small><div class="big">${de.length+dDoc(db)}</div><small>on this date</small></div></div>
  <h2>Categories</h2><div class="grid">${cs.map(card).join('')}</div><h2>Locations</h2><div class="grid">${ls.map(lc).join('')}</div>`};
 // ---- master data
-const dMst=()=>{const m=dS().m,co=v=>'<option value="">Any category</option>'+DC.map(c=>`<option ${c==v?'selected':''}>${c}</option>`).join(''),eo=v=>'<option value="">None</option>'+m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==v?'selected':''}>${lgEsc(x.name)}</option>`).join(''),
+const dMst=()=>{const m=dS().m,co=v=>'<option value="">Any category</option>'+[...DC,'BAL'].map(c=>`<option ${c==v?'selected':''}>${c}</option>`).join(''),eo=v=>'<option value="">None</option>'+m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==v?'selected':''}>${lgEsc(x.name)}</option>`).join(''),
  del=(k,n)=>`<button class="btn s" data-n="${lgEsc(n)}" onclick="dDelM('${k}',this.dataset.n)">Remove</button>`;
  return `<div class="card" style="margin-top:12px"><b>Marketing executives</b><div class="row" style="margin-top:8px"><div><label style="margin-top:0">Name</label><input id="mx_n" maxlength="60" onkeydown="if(event.key=='Enter')dAddX()"></div><div><label style="margin-top:0">Contact no</label><input id="mx_p" inputmode="tel" maxlength="30" onkeydown="if(event.key=='Enter')dAddX()"></div><div style="align-self:end"><button class="btn s" onclick="dAddX()">Add / update</button></div></div>
  <div class="tw ot" style="margin-top:10px"><table class="ot"><tr><th>Name</th><th>Contact</th><th></th></tr>${m.execs.map(x=>`<tr><td>${lgEsc(x.name)}</td><td>${lgEsc(x.phone||'-')}</td><td><button class="btn s" data-n="${lgEsc(x.name)}" data-p="${lgEsc(x.phone||'')}" onclick="dEditX(this)">Edit</button> ${del('exec',x.name)}</td></tr>`).join('')||'<tr><td colspan="3">None yet</td></tr>'}</table></div></div>

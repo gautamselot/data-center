@@ -92,6 +92,8 @@ CREATE INDEX IF NOT EXISTS disp_t_d ON disp_transfers(date)`);
 // asst = Assistant HOD (role stays 'hod', same permissions); loc = plant the person is based at (Supa/Bhalwani), used for defaults.
 if(!cols('users').includes('asst'))ex('ALTER TABLE users ADD COLUMN asst INTEGER NOT NULL DEFAULT 0');
 if(!cols('users').includes('loc'))ex('ALTER TABLE users ADD COLUMN loc TEXT');
+// BAL dispatches record the customer too (Outward entry picks the customer first).
+if(!cols('disp_bal').includes('cust'))ex('ALTER TABLE disp_bal ADD COLUMN cust TEXT');
 
 }
 module.exports=migrate;

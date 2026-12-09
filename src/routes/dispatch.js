@@ -10,12 +10,12 @@ const own=(u,t,id)=>{const r=q1(`SELECT * FROM ${t} WHERE id=?`,+id);if(!r)bad('
 const cv=(u,c)=>has(u,'disp',c,'view'),cc=(u,c)=>has(u,'disp',c,'create'),M=u=>{if(!has(u,'disp','*','master'))bad('Only Management can change the master data',403)};
 const xv=v=>{v=String(v||'').trim();if(v&&!q1('SELECT 1 x FROM disp_execs WHERE name=?',v))bad('Unknown marketing executive');return v||null};
 const LOC=['Bhalwani','Supa'],lc=v=>{if(!LOC.includes(v))bad('Choose the location');return v};
-const ct=v=>{v=String(v||'');if(v&&!CATS.includes(v))bad('Invalid category');return v||null};
+const ct=v=>{v=String(v||'');if(v&&![...CATS,'BAL'].includes(v))bad('Invalid category');return v||null};
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
  return{cust:q('SELECT abbr,exec,cat FROM disp_customers ORDER BY abbr COLLATE NOCASE'),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
   ents:q('SELECT id,date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
-  bal:q('SELECT id,date,loc,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id)),
+  bal:q('SELECT id,date,loc,cust,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id)),
   trf:q("SELECT id,date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,'Transfers' cat,entered_by who,status st,lvl,appr,rej FROM disp_transfers WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000",f,t).filter(r=>cv(u,'Transfers')||(cc(u,'Transfers')&&r.who==u.id)),
   secs:q("SELECT section FROM disp_transfers WHERE COALESCE(section,'')!='' GROUP BY section ORDER BY MAX(id) DESC LIMIT 3").map(r=>r.section),
   tloc:(q1('SELECT from_loc l FROM disp_transfers WHERE entered_by=? ORDER BY id DESC',u.id)||q1('SELECT loc l FROM disp_entries WHERE entered_by=? AND loc IS NOT NULL ORDER BY id DESC',u.id)||{}).l||null}});
@@ -40,14 +40,15 @@ route('POST','/api/disp/entry','any',(u,b)=>{gate(u);const date=dt(b.date);if(!C
  else ex('INSERT INTO disp_entries(date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,u.id,now(),newSt('disp'));
  audit(u.id,`Dispatch ${b.id?'updated':'saved'} ${date} ${b.cat} ${cust} ${qty} ${unit}`);return{ok:1}});
 // BAL: one doc no can hold several items. lines=[{item,pcs,wt}]; ids = existing rows of that doc being replaced (edit).
-route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cannot enter BAL dispatches',403);const date=dt(b.date),loc=lc(b.loc),doc=String(b.doc||'').trim().slice(0,40),ls=Array.isArray(b.lines)?b.lines.slice(0,60):[];
+route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cannot enter BAL dispatches',403);const cu=String(b.cust||'');if(cu&&!q1('SELECT 1 x FROM disp_customers WHERE abbr=?',cu))bad('Choose a customer from the list');
+ const date=dt(b.date),loc=lc(b.loc),doc=String(b.doc||'').trim().slice(0,40),ls=Array.isArray(b.lines)?b.lines.slice(0,60):[];
  if(!ls.length)bad('Select at least one item');if(ls.length>1&&!doc)bad('Enter the doc no when a doc has several items');
  const L=ls.map(l=>{const item=String(l.item||'');if(!q1('SELECT 1 x FROM disp_items WHERE name=?',item))bad('Choose items from the list');const pcs=Math.round(nn(l.pcs,'Enter the number of pcs'));if(!(pcs>0))bad('Enter the number of pcs');return{item,pcs,wt:Math.round(nn(l.wt||0,'Invalid weight')*100)/100}});
  if(new Set(L.map(x=>x.item)).size!=L.length)bad('An item is listed twice in this doc');
  const ids=(Array.isArray(b.ids)?b.ids:[]).map(Number).filter(Boolean).slice(0,200);
  if(!b.force){const d=doc?q("SELECT id FROM disp_bal WHERE doc=? AND status!='rejected'",doc):q("SELECT id FROM disp_bal WHERE date=? AND COALESCE(doc,'')='' AND item=? AND pcs=? AND status!='rejected'",date,L[0].item,L[0].pcs);if(d.some(r=>!ids.includes(r.id)))bad(doc?'Already saved: doc no '+doc+' is already entered.':'Already saved: the same BAL item and pcs is already entered on this date.',409)}let by=u.id,st=newSt('disp');
  db.exec('BEGIN');try{const old=ids.map((id,i)=>{const r=own(u,'disp_bal',id);if(!i)by=r.entered_by;ex('DELETE FROM disp_bal WHERE id=?',id);return r});if(old.length&&old.every(r=>r.status=='authorized'))st='authorized';
-  L.forEach(l=>ex('INSERT INTO disp_bal(date,loc,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?)',date,loc,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+  L.forEach(l=>ex('INSERT INTO disp_bal(date,loc,cust,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?)',date,loc,cu||null,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  audit(u.id,`BAL dispatch ${ids.length?'updated':'saved'} ${date} doc ${doc||'-'} ${L.length} item(s) ${L.reduce((a,l)=>a+l.pcs,0)} pcs`);return{ok:1}});
 route('POST','/api/disp/delete','any',(u,b)=>{gate(u);const t=b.kind=='b'?'disp_bal':b.kind=='t'?'disp_transfers':'disp_entries',ids=(t=='disp_bal'&&Array.isArray(b.ids)&&b.ids.length?b.ids:[b.id]).map(Number).filter(Boolean).slice(0,200);if(!ids.length)bad('No such entry',404);
  db.exec('BEGIN');try{ids.forEach(id=>{own(u,t,id);ex(`DELETE FROM ${t} WHERE id=?`,id)});db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
