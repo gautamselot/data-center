@@ -1,6 +1,6 @@
 // User Management > Accounts (super admin only). One form creates or edits; list below with search. Server side: src/routes/um.js
 const UM_MODS=[['press','Press Production'],['disp','Daily Dispatches'],['house','Housing Correction'],['mach','Machine Shop'],['found','Foundry Production'],['mnt','MNT (breakdowns only)']];
-const umBlank=()=>({id:'',name:'',ph:'',loc:'',role:'operator',lang:'en',mods:[],pr:[],wp:[],pm:{},boss:'',sa:0});
+const umBlank=()=>({id:'',name:'',ph:'',loc:'Supa',role:'operator',lang:'en',mods:[],pr:[],wp:[],pm:{},boss:'',sa:0});
 // Permission grid: per department (module) and resource; '*' = the whole department, including resources added later.
 const UM_P=[['view','View'],['create','Create'],['edit','Edit'],['auth','Authorize'],['reject','Reject'],['report','Reports'],['master','Masters']];
 const umRes=m=>m=='press'||m=='mnt'?umPR().map(p=>[p,p]):m=='disp'?['Industrial','Formwork','Commercial','BAL','Transfers'].map(c=>[c,c]):S.op.wps.filter(w=>w.dept==({house:'Housing',mach:'Machine Shop',found:'Foundry'})[m]).map(w=>[String(w.id),lgEsc(w.name)]);
@@ -24,7 +24,7 @@ V.team=()=>{const f=umS().f,ed=!!f.id,ho=f.role=='hod'||f.role=='asst',ad=f.role
  <div class="row"><div><label>Full name</label><input value="${lgEsc(f.name)}" oninput="umS().f.name=this.value"></div>
  <div><label>Role</label><select ${f.sa?'disabled':''} onchange="umRoleSet(this.value)"><option value="admin" ${ad?'selected':''}>Management</option><option value="hod" ${f.role=='hod'?'selected':''}>HOD</option><option value="asst" ${f.role=='asst'?'selected':''}>Asst HOD</option><option value="supervisor" ${f.role=='supervisor'?'selected':''}>Supervisor</option><option value="operator" ${f.role=='operator'?'selected':''}>Operator</option></select></div>
  <div><label>Phone</label><input type="tel" value="${lgEsc(f.ph||'')}" oninput="umS().f.ph=this.value"></div>
- <div><label>Based at</label><select onchange="umS().f.loc=this.value"><option value="">Not set</option>${['Supa','Bhalwani'].map(x=>`<option ${x==f.loc?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div><label>Based at</label><select onchange="umS().f.loc=this.value">${['Supa','Bhalwani'].map(x=>`<option ${x==f.loc?'selected':''}>${x}</option>`).join('')}</select></div>
  <div><label>Language</label><select onchange="umS().f.lang=this.value"><option value="en">English</option><option value="hi" ${f.lang=='hi'?'selected':''}>हिन्दी</option></select></div></div>
  <div class="row"><div><label>Reports to</label><select onchange="umS().f.boss=this.value"><option value="">Nobody</option>${U.filter(x=>x.on&&x.id!=f.id&&RK[x.dg]>umRk(f.role)).map(x=>`<option value="${x.id}" ${x.id==f.boss?'selected':''}>${lgEsc(x.name)} (${RL(x)})</option>`).join('')}</select></div></div>
  <label>Departments and permissions${ho||ad?'':' (supervisors and operators work only in Housing Correction)'}</label>${mods}
@@ -39,10 +39,10 @@ function umSub(k,v){const f=umS().f,all=k=='pr'?umPR():umHW().map(w=>w.id);
  if(v=='all')f[k]=all.every(x=>f[k].includes(x))?[]:[...all];else f[k]=f[k].includes(v)?f[k].filter(x=>x!=v):[...f[k],v];draw()}
 function umRoleSet(v){const f=umS().f;f.role=v;if(v=='operator'||v=='supervisor'){f.mods=f.mods.filter(m=>m=='house');Object.keys(f.pm).forEach(m=>{if(m!='house')delete f.pm[m]})}
  f.mods.forEach(m=>{const g=f.pm[m]=v=='admin'?{}:(f.pm[m]||{}),d=umDef(v,m);if(d)g['*']=d;else delete g['*']});draw()}
-function umEdit(id){const u=usr(id);if(!u)return;umS().f={id,name:u.name,ph:u.ph||'',loc:u.loc||'',role:umRoleOf(u),lang:u.lang||'en',mods:[...u.mods],pr:[...u.pr],wp:[...(S.op.asg[id]||[])],pm:JSON.parse(JSON.stringify(u.pm||{})),boss:u.boss||'',sa:u.sa};draw();$('#app').scrollTop=0}
+function umEdit(id){const u=usr(id);if(!u)return;umS().f={id,name:u.name,ph:u.ph||'',loc:u.loc||'Supa',role:umRoleOf(u),lang:u.lang||'en',mods:[...u.mods],pr:[...u.pr],wp:[...(S.op.asg[id]||[])],pm:JSON.parse(JSON.stringify(u.pm||{})),boss:u.boss||'',sa:u.sa};draw();$('#app').scrollTop=0}
 function umCancel(){umS().f=umBlank();draw()}
 function umSave(){const f=umS().f;if(!f.name.trim())return toast('Enter a name');
- run(async()=>{const b={name:f.name,phone:f.ph||'',loc:f.loc||'',role:f.role,lang:f.lang,mods:f.mods,boss:f.boss,perm:f.mods.flatMap(m=>Object.entries(f.pm[m]||{}).map(([r,p])=>[m,r,p]))};
+ run(async()=>{const b={name:f.name,phone:f.ph||'',loc:f.loc||'Supa',role:f.role,lang:f.lang,mods:f.mods,boss:f.boss,perm:f.mods.flatMap(m=>Object.entries(f.pm[m]||{}).map(([r,p])=>[m,r,p]))};
   if(f.id){await api('/api/um/save',{...b,id:f.id});S.um.f=umBlank();await load();draw();toast('Saved')}
   else{const j=await api('/api/um/create',b);S.um.f=umBlank();await load();draw();creds({id:j.id,ini:j.ini},j.password)}})}
 function umAddW(){const n=$('#wn2').value.trim();if(!n)return toast('Enter a workplace name');run(async()=>{await api('/api/op/workplace',{dept:'Housing',name:n,target:$('#wt2').value});await load();draw()})}
