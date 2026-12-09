@@ -15,11 +15,12 @@ function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tar
 function dCat(c){const p=dS();p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
 function dFrom(v){const p=dS();p.tf=v;if(p.tt==v)p.tt=DL.find(x=>x!=v);dPaint()}
 function dUnit(u){dS().unit=u;dPaint()}
-// Customer picker: a search box filters the list under it; when only one customer matches it is picked straight away.
-let dCL=[];
-const dCo=L=>'<option value="">Select customer</option>'+L.map(a=>`<option value="${lgEsc(a)}" ${a==dS().cust?'selected':''}>${lgEsc(a)}</option>`).join(''),
-dCsel=L=>{dCL=L.map(x=>x.abbr);return `<input placeholder="Search customer" autocomplete="off" oninput="dCq(this.value)" style="margin-bottom:6px"><select id="dcs" onchange="dCust(this.value)">${dCo(dCL)}</select>`};
-function dCq(v){v=v.trim().toLowerCase();const L=dCL.filter(a=>a.toLowerCase().includes(v)),e=$('#dcs');if(!e)return;e.innerHTML=dCo(L);if(v&&L.length==1&&dS().cust!=L[0])dCust(L[0])}
+// Customer picker: type to search, matching customers drop down under the box; tap one (or Enter = first match) to pick it.
+let dCL=[],dCM=[];
+const dCsel=L=>{dCL=L;const v=dS().cust;return `<div style="position:relative"><input id="dcq" placeholder="Search customer" autocomplete="off" value="${lgEsc(v)}" onfocus="this.select();dCq('')" oninput="dCq(this.value)" onkeydown="if(event.key=='Enter'&&dCM[0]){event.preventDefault();dCust(dCM[0].abbr)}" onblur="setTimeout(()=>{const b=$('#dcl');if(b)b.hidden=true},200)">`+
+ `<div id="dcl" hidden style="position:absolute;left:0;right:0;top:100%;z-index:30;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);margin-top:4px"></div></div>`};
+function dCq(v){v=v.trim().toLowerCase();const b=$('#dcl');if(!b)return;dCM=dCL.filter(x=>x.abbr.toLowerCase().includes(v)).sort((a,c)=>a.abbr.toLowerCase().startsWith(v)?(c.abbr.toLowerCase().startsWith(v)?0:-1):1);
+ b.innerHTML=dCM.map(x=>`<button type="button" data-v="${lgEsc(x.abbr)}" onmousedown="event.preventDefault()" onclick="dCust(this.dataset.v)" style="display:flex;width:100%;justify-content:space-between;gap:8px;padding:12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer"><b>${lgEsc(x.abbr)}</b><small style="color:var(--mut)">${x.cat||''}</small></button>`).join('')||'<div style="padding:12px;color:var(--mut)">No customer found</div>';b.hidden=false}
 function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';if(p.cat!='Transfers'&&c&&c.cat&&hasP('disp',c.cat,'create')){if(p.cat!=c.cat){p.unit='kg';p.lines=[]}p.cat=c.cat}dPaint()}
 // Outward / Transfer switch at the top of the entry screen.
 function dMode(t){const p=dS(),oc=[...DC,'BAL'].filter(c=>hasP('disp',c,'create')),c=p.m.cust.find(x=>x.abbr==p.cust);Object.assign(p,{id:0,eids:[],unit:'kg'});p.cat=t=='trf'?'Transfers':c&&c.cat&&oc.includes(c.cat)?c.cat:oc[0];if(t=='trf'){p.cust=''}dPaint()}
