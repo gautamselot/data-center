@@ -16,5 +16,5 @@ async function send(s,txt){try{const r=await fetch(s.endpoint,{method:'POST',hea
 // Saves the alert for the bell list of each user, then pushes it to every device they enabled. tag: a newer alert with the same tag replaces the older one on the phone.
 function notify(ids,n){if(!ids.length)return;const ts=Date.now();ex('DELETE FROM notifs WHERE ts<?',ts-90*864e5);
  ids.forEach(id=>ex('INSERT INTO notifs(user_id,title,body,url,tag,at,ts) VALUES(?,?,?,?,?,?,?)',id,n.title,n.body||'',n.url||'/',n.tag||null,now(),ts));
- const txt=JSON.stringify(n);q(`SELECT * FROM push_subs WHERE user_id IN(${ids.map(()=>'?').join()})`,...ids).forEach(s=>send(s,txt))}
+ const txt=JSON.stringify({...n,body:n.pb!=null?n.pb:n.body});q(`SELECT * FROM push_subs WHERE user_id IN(${ids.map(()=>'?').join()})`,...ids).forEach(s=>send(s,txt))}
 module.exports={keys,notify};

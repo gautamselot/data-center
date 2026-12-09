@@ -23,4 +23,4 @@ function pushOn(){if(!pushOk())return toast(/iPhone|iPad/.test(navigator.userAge
 // keep=1 (sign out): only detach this device from the user; the next person who signs in here takes it over.
 async function pushOff(keep){try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await api('/api/push/unsub',{endpoint:s.endpoint});if(!keep)await s.unsubscribe()}}catch(_){}S.pon=0;if(!keep){toast('Notifications are off for this device');draw()}}
 async function nLoad(){try{const j=await api('/api/notifs');S.nl=j.list;S.nu=j.unread;const b=$('.bell');if(b)b.dataset.n=S.nu>9?'9+':S.nu||''}catch(_){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.u)nLoad()});if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',()=>{if(S.u)nLoad()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.u)nLoad()});if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(S.u)nLoad().then(()=>{if(e.data=='bell'){$('#pop').hidden=true;menu('n')}})});

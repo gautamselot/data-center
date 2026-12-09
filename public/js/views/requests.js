@@ -44,12 +44,19 @@ function rqAdd(){const t=$('#rqt').value.trim();if(!t)return toast('Write the re
 function rqDel(id){ask('Delete request #'+id+'?',()=>run(async()=>{try{await api('/api/requests/delete',{id});toast('Request deleted')}finally{loadRq()}}),'Delete')}
 function rqSet(id,v){run(async()=>{try{await api('/api/requests/status',{id,status:v})}finally{loadRq()}})}
 // Custom notification (Admin/Management): pick people, write title + message. Server: /api/notify in src/routes/push.js
-V.ntf=()=>{S.nt=S.nt||{to:[],q:''};const us=U.filter(x=>x.on&&x.id!=S.u.id),sel=new Set(S.nt.to);
- return `<h1>Send notification</h1><p class="sub">Goes to the bell and, where turned on, to the phone.</p><div class="card"><label style="margin-top:0">Title</label><input id="nt_t" maxlength="80"><label>Message</label><textarea id="nt_b" rows="3" maxlength="300"></textarea>
- <label>Send to (<span id="nt_c">${sel.size}</span>)</label><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn s" onclick="S.nt.to=U.filter(x=>x.on&&x.id!=S.u.id).map(x=>x.id);draw()">Select all</button><button class="btn s" onclick="S.nt.to=[];draw()">Clear</button></div>
- <div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px">${us.map(x=>`<label style="display:flex;gap:10px;align-items:center;margin:0;padding:8px 2px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" ${sel.has(x.id)?'checked':''} onchange="ntTick('${x.id}',this.checked)"><span>${lgEsc(x.name)}</span><small style="margin-left:auto">${RL(x)}</small></label>`).join('')}</div>
+V.ntf=()=>{S.nt=S.nt||{to:[],q:'',r:'',t:'',b:''};const n=S.nt;
+ return `<h1>Send notification</h1><p class="sub">The phone shows the title. The full message opens in the bell when they tap it or open the app.</p><div class="card"><label style="margin-top:0">Title (shown on the phone)</label><input id="nt_t" maxlength="80" value="${lgEsc(n.t)}" oninput="S.nt.t=this.value"><label>Message (shown in the bell)</label><textarea id="nt_b" rows="4" maxlength="300" oninput="S.nt.b=this.value">${lgEsc(n.b)}</textarea>
+ <label>Send to (<span id="nt_c">${n.to.length}</span> selected)</label><div class="oe-chs" style="margin-bottom:8px">${NTR.map(r=>`<button class="oe-ch ${r==n.r?'on':''}" onclick="S.nt.r='${r}';ntList()">${r||'Everyone'}</button>`).join('')}</div>
+ <input placeholder="Search name or initials" value="${lgEsc(n.q)}" oninput="S.nt.q=this.value;ntList()"><div style="display:flex;gap:8px;margin:8px 0"><button class="btn s" onclick="ntAll(1)">Select all shown</button><button class="btn s" onclick="ntAll(0)">Clear all</button></div>
+ <div id="nt_l" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px">${ntRows()}</div>
  <button class="btn w" style="margin-top:12px" onclick="ntSend()">Send</button></div>`};
+const NTR=['','MGT','HOD','Supervisor','Operator'];
+// People shown: active, not me, matching the role chip (HOD includes MNT HOD) and the search.
+const ntShown=()=>{const n=S.nt,q=n.q.trim().toLowerCase();return U.filter(x=>x.on&&x.id!=S.u.id&&(!n.r||RL(x).endsWith(n.r))&&(!q||(x.name+' '+x.ini).toLowerCase().includes(q)))};
+const ntRows=()=>{const sel=new Set(S.nt.to);return ntShown().map(x=>`<label style="display:flex;gap:10px;align-items:center;margin:0;padding:8px 2px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" ${sel.has(x.id)?'checked':''} onchange="ntTick('${x.id}',this.checked)"><span>${lgEsc(x.name)}</span><small style="margin-left:auto">${RL(x)}${x.dept?' · '+lgEsc(x.dept):''}</small></label>`).join('')||'<p class="sub">Nobody matches.</p>'};
+function ntList(){const l=$('#nt_l');if(l)l.innerHTML=ntRows();document.querySelectorAll('.oe-chs .oe-ch').forEach((b,i)=>b.classList.toggle('on',NTR[i]==S.nt.r))}
+function ntAll(on){const s=new Set(S.nt.to);ntShown().forEach(x=>on?s.add(x.id):0);S.nt.to=on?[...s]:[];$('#nt_c').textContent=S.nt.to.length;ntList()}
 function ntTick(id,on){const s=new Set(S.nt.to);on?s.add(id):s.delete(id);S.nt.to=[...s];$('#nt_c').textContent=s.size}
-function ntSend(){const t=$('#nt_t').value.trim();if(!t)return toast('Write a title');if(!S.nt.to.length)return toast('Choose at least one person');
- run(async()=>{const j=await api('/api/notify',{title:t,body:$('#nt_b').value,to:S.nt.to});S.nt.to=[];draw();toast('Sent to '+j.n+' people')})}
+function ntSend(){const n=S.nt,t=n.t.trim();if(!t)return toast('Write a title');if(!n.to.length)return toast('Choose at least one person');if(S.ntb)return;S.ntb=1;
+ run(async()=>{try{const j=await api('/api/notify',{title:t,body:n.b,to:n.to});Object.assign(n,{to:[],t:'',b:''});draw();toast('Sent to '+j.n+' people')}finally{S.ntb=0}})}
 function rqPhoto(id){run(async()=>{const j=await api('/api/requests/photo?id='+id);show(`<img src="${j.img}" alt="Request photo" style="max-width:100%;height:auto;border-radius:8px"><button class="btn w" onclick="$('#modal').style.display='none'">Close</button>`)})}
