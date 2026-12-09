@@ -91,6 +91,25 @@ function seed() {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+
+  // One-time: dispatch access. Daily = Industrial/Formwork/Commercial; BAL-only HODs see just BAL. Missing accounts are created (HOD, default password).
+  if (!q1("SELECT 1 x FROM kv WHERE k='disp_users'")) {
+    const { inits } = require('./routes/bulk');
+    db.exec('BEGIN');
+    try {
+      [[['Rajesh Gawai', 'Sandeep Raut', 'Mangesh Gawai', 'Rohidas Rohakle', 'Shudhodhan Dhadse'], ['Industrial', 'Formwork', 'Commercial']],
+       [['Naresh Somvanshi', 'Ajay Soni', 'Nitesh Kumar', 'Rahul Kumar'], ['BAL']]].forEach(([ns, rs]) => ns.forEach(n => {
+        let u = q1('SELECT * FROM users WHERE lower(name)=?', n.toLowerCase());
+        if (!u) { const id = uid(n); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,must_change) VALUES(?,?,?,'hod',?,1,?,'disp',1)", id, n, inits(n), hash(DEFAULT_PW), now()); u = { id, mods: 'disp' }; }
+        else if (u.mods != null && !String(u.mods).split(',').includes('disp')) ex('UPDATE users SET mods=? WHERE id=?', String(u.mods).split(',').filter(Boolean).concat('disp').join(','), u.id);
+        ex("DELETE FROM user_perm WHERE user_id=? AND mod='disp'", u.id);
+        rs.forEach(r => ex("INSERT INTO user_perm VALUES(?,'disp',?,'view,create,report')", u.id, r));
+        audit('system', `Dispatch access for ${u.id}: ${rs.join(', ')}`);
+      }));
+      ex("INSERT INTO kv VALUES('disp_users',?)", now());
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
 }
 
 module.exports = seed;
