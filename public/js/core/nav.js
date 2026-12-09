@@ -5,7 +5,8 @@ const MODS=[['press','Press Production',1,'#2f6fb5',IC('<path d="M4 21h16M7 21V9
  ['disp','Daily Dispatches',1,'#55697c',IC('<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>')],
  ['house','Housing Correction',1,'#c0601d',IC('<path d="M3 21V9l6 4V9l6 4V4h4v17z"/>')],
  ['mach','Machine Shop',0,'#55697c',IC('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')],
- ['found','Foundry Production',0,'#55697c',IC('<path d="M5 8h14l-2 11H7zM9 8V5M15 8V5M8 13h8"/>')]];
+ ['found','Foundry Production',0,'#55697c',IC('<path d="M5 8h14l-2 11H7zM9 8V5M15 8V5M8 13h8"/>')],
+ ['qc','Quality Clearance',0,'#55697c',IC('<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/>')]];
 const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Supervisor':'Operator'):isMnt(u)?'MNT HOD':u.asst?'Asst HOD':'HOD';
 // MNT-only accounts (module list = just mnt) see nothing but the MNT breakdown screen.
 const isMnt=u=>(u.mods||[]).length==1&&u.mods[0]=='mnt';
