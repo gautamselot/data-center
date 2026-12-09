@@ -10,12 +10,12 @@ function act(u,b){const m=String(b.mod||''),ref=String(b.ref||''),a=String(b.act
   const o=decide(u,m,{st:e.status,lvl:e.lvl,appr:e.appr,owner:e.operator,res:e.workplace_id},a,reason),au=o.st=='authorized';
   ex('UPDATE op_entries SET status=?,lvl=?,appr=?,rej=?,authorized_by=?,authorized_at=? WHERE id=?',o.st,o.lvl,o.appr,o.rej,au?u.id:null,au?now():null,e.id);
   const w=q1('SELECT name FROM workplaces WHERE id=?',e.workplace_id);log(u,m,`${e.date} ${e.shift} ${w?w.name:e.workplace_id} #${e.id}`,a,o,reason);return o}
- if(m=='disp'){const[k,l]=ref.split(':'),t=k=='b'?'disp_bal':'disp_entries',ids=String(l||'').split(',').map(Number).filter(Boolean).slice(0,200);if(!ids.length)bad('No such entry',404);
+ if(m=='disp'){const[k,l]=ref.split(':'),t=k=='b'?'disp_bal':k=='t'?'disp_transfers':'disp_entries',ids=String(l||'').split(',').map(Number).filter(Boolean).slice(0,200);if(!ids.length)bad('No such entry',404);
   const rs=ids.map(id=>{const r=q1(`SELECT * FROM ${t} WHERE id=?`,id);if(!r)bad('No such entry',404);return r}),r=rs[0];
   if(rs.some(x=>x.status!=r.status||x.date!=r.date||(x.doc||'')!=(r.doc||'')))bad('These rows are not one dispatch');
-  const o=decide(u,m,{st:r.status,lvl:r.lvl,appr:r.appr,owner:r.entered_by,res:k=='b'?'BAL':r.cat},a,reason),au=o.st=='authorized';
+  const o=decide(u,m,{st:r.status,lvl:r.lvl,appr:r.appr,owner:r.entered_by,res:k=='b'?'BAL':k=='t'?'Transfers':r.cat},a,reason),au=o.st=='authorized';
   db.exec('BEGIN');try{ids.forEach(id=>ex(`UPDATE ${t} SET status=?,lvl=?,appr=?,rej=?,auth_by=?,auth_at=? WHERE id=?`,o.st,o.lvl,o.appr,o.rej,au?u.id:null,au?now():null,id));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
-  log(u,m,`${r.date} ${k=='b'?'BAL doc '+(r.doc||'-'):r.cat+' '+r.cust} #${ids.join(',')}`,a,o,reason);return o}
+  log(u,m,`${r.date} ${k=='b'?'BAL doc '+(r.doc||'-'):k=='t'?'Transfer '+r.from_loc+' to '+r.to_loc+' '+r.cust:r.cat+' '+r.cust} #${ids.join(',')}`,a,o,reason);return o}
  bad('Unknown department')}
 route('POST','/api/appr','any',(u,b)=>{const o=act(u,b);return{ok:1,st:o.st}});
 route('POST','/api/rules','super',(u,b)=>{const m=String(b.mod||'');if(!ALLM.includes(m))bad('Unknown department');

@@ -3,7 +3,7 @@ const UM_MODS=[['press','Press Production'],['disp','Daily Dispatches'],['house'
 const umBlank=()=>({id:'',name:'',ph:'',role:'operator',lang:'en',mods:[],pr:[],wp:[],pm:{},boss:'',sa:0});
 // Permission grid: per department (module) and resource; '*' = the whole department, including resources added later.
 const UM_P=[['view','View'],['create','Create'],['edit','Edit'],['auth','Authorize'],['reject','Reject'],['report','Reports'],['master','Masters']];
-const umRes=m=>m=='press'||m=='mnt'?umPR().map(p=>[p,p]):m=='disp'?['Industrial','Formwork','Commercial','BAL'].map(c=>[c,c]):S.op.wps.filter(w=>w.dept==({house:'Housing',mach:'Machine Shop',found:'Foundry'})[m]).map(w=>[String(w.id),lgEsc(w.name)]);
+const umRes=m=>m=='press'||m=='mnt'?umPR().map(p=>[p,p]):m=='disp'?['Industrial','Formwork','Commercial','BAL','Transfers'].map(c=>[c,c]):S.op.wps.filter(w=>w.dept==({house:'Housing',mach:'Machine Shop',found:'Foundry'})[m]).map(w=>[String(w.id),lgEsc(w.name)]);
 const umDef=(r,m)=>r=='admin'?UM_P.map(x=>x[0]).join(','):m=='mnt'?'view':r=='hod'?(m=='house'?'view,edit,auth,reject,report,master':'view,create,report'):r=='supervisor'&&m=='house'?'view,auth,reject':'';
 const umRk=r=>({admin:3,hod:2,supervisor:1,operator:0})[r];
 const umS=()=>S.um=S.um||{q:'',f:umBlank()};

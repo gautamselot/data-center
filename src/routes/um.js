@@ -4,7 +4,7 @@ const {db,q,q1,ex}=require('../db');
 const {PRESSES,DEFAULT_PW}=require('../config');
 const {now,audit,hash,uid,bad}=require('../util');
 const {ALLM,PERMS,DM,legacyPerms}=require('../access');
-const RES={press:()=>PRESSES.map(p=>p[0]),mnt:()=>PRESSES.map(p=>p[0]),disp:()=>['Industrial','Formwork','Commercial','BAL']},wpsOf=m=>{const d=Object.keys(DM).find(k=>DM[k]==m);return q('SELECT id FROM workplaces WHERE dept=?',d).map(x=>String(x.id))},resOf=m=>RES[m]?RES[m]():wpsOf(m);
+const RES={press:()=>PRESSES.map(p=>p[0]),mnt:()=>PRESSES.map(p=>p[0]),disp:()=>['Industrial','Formwork','Commercial','BAL','Transfers']},wpsOf=m=>{const d=Object.keys(DM).find(k=>DM[k]==m);return q('SELECT id FROM workplaces WHERE dept=?',d).map(x=>String(x.id))},resOf=m=>RES[m]?RES[m]():wpsOf(m);
 const {inits}=require('./bulk');
 const {route}=require('../router');
 const HOUSE='Housing',roleOf=x=>x=='admin'?['admin',0]:x=='hod'?['hod',0]:x=='supervisor'?['operator',1]:['operator',0];

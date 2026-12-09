@@ -1,6 +1,6 @@
 // Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Cumulative report, Category report, Master data. Server side: src/routes/dispatch.js
 const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
-const dS=()=>S.dp=S.dp||{date:TD,loc:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
+const dS=()=>S.dp=S.dp||{date:TD,loc:'',tf:'',tt:'',section:'',pack:'Bundles',pcs:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1>${s?`<p class="sub">${s}</p>`:""}<div id="dex">Loading...</div>`;
 V.ddash=dShell('Dashboard - Daily Dispatches','');
 V.dentry=dShell('Daily dispatches','');
@@ -13,13 +13,14 @@ function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
 function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0))}
 function dCat(c){const p=dS(),cu=p.m.cust.find(x=>x.abbr==p.cust);if(cu&&cu.cat&&cu.cat!=c){p.cust='';p.exec=''}p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
+function dFrom(v){const p=dS();p.tf=v;if(p.tt==v)p.tt=DL.find(x=>x!=v);dPaint()}
 function dUnit(u){dS().unit=u;dPaint()}
 function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';dPaint()}
 function dDate(v){dS().date=v||TD;dLoad()}
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
 function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
 function dRc(v){dS().rc=v;dPaint()}
-function dClear(){Object.assign(dS(),{id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
+function dClear(){Object.assign(dS(),{section:'',pack:'Bundles',pcs:'',id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
 // BAL weight of a row: the weight entered, else pcs × the item's weight per pc from Master data.
 const dBw=r=>+r.wt||R2((+r.pcs||0)*(+((dS().m.items.find(i=>i.name==r.item)||{}).wt)||0));
 const dSum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0),dKg=a=>R2(dSum(a.filter(r=>r.unit=='kg'),r=>r.qty)),dPc=a=>R2(dSum(a.filter(r=>r.unit=='pcs'),r=>r.qty)),
@@ -28,13 +29,15 @@ const dSum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0),dKg=a=>R2(dSum(a.filter(r=>r.u
 // ---- entry
 const dLines=()=>{const p=dS();if(!p.lines.length)return '<p class="sub" style="margin-top:12px">Tick the items in the list above.</p>';
  return `<div class="tw ot" style="margin-top:12px"><table class="ot"><tr><th>Item</th><th>Pcs</th><th>Weight (kg)</th><th></th></tr>${p.lines.map((l,i)=>`<tr><td>${lgEsc(l.item)}</td><td><input type="number" min="0" step="1" inputmode="numeric" value="${l.pcs}" oninput="dLine(${i},'pcs',this.value)"></td><td><input id="dlw${i}" type="number" min="0" step="any" inputmode="decimal" value="${l.wt}" oninput="dLine(${i},'wt',this.value)"></td><td><button class="btn s" onclick="dLineDel(${i})">Remove</button></td></tr>`).join('')}<tr class="ft"><td>Total</td><td id="dtp">${dSum(p.lines,l=>l.pcs)}</td><td id="dtw">${R2(dSum(p.lines,l=>l.wt))}</td><td></td></tr></table></div>`};
-const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL'].filter(c=>hasP('disp',c,'create'));if(ok.length&&!ok.includes(p.cat))p.cat=ok[0];const bal=p.cat=='BAL',nt=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0)),edit=p.id||p.eids.length,
+const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL','Transfers'].filter(c=>hasP('disp',c,'create'));if(ok.length&&!ok.includes(p.cat))p.cat=ok[0];
+ if(!ok.length)return `<div class="card"><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div>`;
+ const trf=p.cat=='Transfers';if(trf&&!p.tf){p.tf=m.tloc||'Supa';p.tt=DL.find(x=>x!=p.tf)}const bal=p.cat=='BAL',nt=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0)),edit=p.id||p.eids.length,
  num=(k,l,st)=>`<div><label>${l}</label><input type="number" min="0" step="${st||'any'}" inputmode="decimal" value="${p[k]}" oninput="dSet('${k}',this.value)"></div>`,
- chips=[...ok,'Transfers'].map(c=>c=='Transfers'?`<button class="oe-ch" disabled style="opacity:.45;cursor:not-allowed" title="Coming soon">${c}</button>`:`<button class="oe-ch ${c==p.cat?'on':''}" onclick="dCat('${c}')">${c}</button>`).join(''),
+ chips=ok.map(c=>`<button class="oe-ch ${c==p.cat?'on':''}" onclick="dCat('${c}')">${c}</button>`).join(''),
  units=['kg','pcs'].map(x=>`<button class="oe-ch ${x==p.unit?'on':''}" onclick="dUnit('${x}')">${x}</button>`).join(''),
- btn=`<button class="btn w" onclick="dSave()">${edit?'Update dispatch':'Save dispatch'}</button>${edit?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`,
+ btn=`<button class="btn w" onclick="dSave()">${edit?'Update '+(trf?'transfer':'dispatch'):'Save '+(trf?'transfer':'dispatch')}</button>${edit?'<button class="btn s w" style="margin-top:8px" onclick="dClear();dPaint()">Cancel edit</button>':''}`,
  ec=m.execs.find(x=>x.name==p.exec);
- const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div><div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div></div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
+ const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div>${trf?`<div><label style="margin-top:0">From</label><select onchange="dFrom(this.value)">${DL.map(x=>`<option ${x==p.tf?'selected':''}>${x}</option>`).join('')}</select></div><div><label style="margin-top:0">To</label><select onchange="dSet('tt',this.value)">${DL.map(x=>`<option ${x==p.tt?'selected':''}>${x}</option>`).join('')}</select></div>`:`<div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div>`}</div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
  const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
  <div><label style="margin-top:0">Customer</label><select onchange="dCust(this.value)"><option value="">Select customer</option>${m.cust.filter(x=>!x.cat||x.cat==p.cat||x.abbr==p.cust).map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div>
  <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div></div>
@@ -44,7 +47,12 @@ const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL'].filter(c=>hasP('disp',c,'cre
  <div><label style="margin-top:0">Items under this doc</label><button type="button" class="btn s" style="width:100%;text-align:left" onclick="dPick()">Select items (<span id="dcnt">${p.lines.length}</span>) ▾</button></div></div>
  <div id="dpk" class="card" style="margin-top:8px;padding:8px" ${p.pick?'':'hidden'}><input placeholder="Search items" oninput="dFilt(this.value)"><div style="max-height:240px;overflow-y:auto;margin-top:8px">${m.items.map(x=>`<label class="dk" style="display:flex;gap:10px;align-items:center;margin:0;padding:9px 4px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" data-n="${lgEsc(x.name)}" ${p.lines.some(l=>l.item==x.name)?'checked':''} onchange="dTick(this.dataset.n)"><span>${lgEsc(x.name)}</span>${x.wt?`<small style="margin-left:auto">${x.wt} kg/pc</small>`:''}</label>`).join('')||'<small>No items yet. Add them in Master data.</small>'}</div></div>
  <div id="dlines">${dLines()}</div>${btn}</div>`;
- return head+(bal?f2:f1)};
+ const f3=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
+ <div><label style="margin-top:0">Customer</label><select onchange="dSet('cust',this.value)"><option value="">Select customer</option>${m.cust.map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div></div>
+ ${p.unit=='kg'?`<div class="row">${num('bundles','No of bundles','1')}${num('qty','Total weight (kg)')}</div>`:`<div class="row"><div><label>Section no</label><input list="dsecs" value="${lgEsc(p.section)}" maxlength="40" autocomplete="off" oninput="dSet('section',this.value)"><datalist id="dsecs">${(m.secs||[]).map(s=>`<option value="${lgEsc(s)}">`).join('')}</datalist></div>
+ <div><label>Mode of packaging</label><div class="oe-chs">${['Bundles','Crate'].map(x=>`<button class="oe-ch ${x==p.pack?'on':''}" onclick="dSet('pack','${x}');dPaint()">${x}</button>`).join('')}</div></div></div>
+ <div class="row">${num('pcs','No of pcs','1')}${num('qty','Weight (kg)')}</div>`}${btn}</div>`;
+ return head+(trf?f3:bal?f2:f1)};
 function dPick(){const p=dS();p.pick=!p.pick;$('#dpk').hidden=!p.pick}
 function dFilt(v){v=v.trim().toLowerCase();document.querySelectorAll('#dpk .dk').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(v)?'flex':'none')}
 function dTick(n){const p=dS(),i=p.lines.findIndex(l=>l.item==n);if(i>=0)p.lines.splice(i,1);else{const it=p.m.items.find(x=>x.name==n)||{};p.lines.push({item:n,pcs:'',wt:'',uw:+it.wt||0,auto:true})}
@@ -56,18 +64,24 @@ function dLine(i,k,v){const l=dS().lines[i];l[k]=v;if(k=='wt')l.auto=false;if(k=
 const dList=()=>{const p=dS(),m=p.m,mine=r=>{const e=hasP('disp',r.cat||'BAL','edit');return e||(r.who==S.u.id&&r.st!='authorized')},ini=id=>{const x=usr(id);return x?x.ini:id},cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||''])),
  bg=dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>g),
  rows=[...m.ents.map(r=>({k:'e',r,lc:r.loc||'-',ok:mine(r),ap:apBadge('disp',r)+apBtns('disp',r.cat,'e:'+r.id,{...r,owner:r.who}),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
+ ...(m.trf||[]).map(r=>({k:'t',r,lc:r.from_loc+' → '+r.to_loc,ok:mine(r),ap:apBadge('disp',r)+apBtns('disp','Transfers','t:'+r.id,{...r,owner:r.who}),cat:'Transfers',nm:lgEsc(r.cust)+(r.unit=='pcs'?`<br><small>Section ${lgEsc(r.section||'-')} · ${r.pack||''}</small>`:''),ex:'',b:r.unit=='kg'?r.bundles:'-',q:r.unit=='pcs'?r.pcs+' pcs'+(r.wt?' · '+r.wt+' kg':''):r.wt+' kg',n:'-',doc:''})),
  ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],lc:g[0].loc||'-',ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
  return `<h2>Dispatches on ${fd(p.date)}</h2><div class="tw ot"><table class="ot"><tr><th>Location</th><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr><td>${x.lc}</td><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="11">No dispatches yet</td></tr>'}</table></div>`};
-function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id);if(!r)return;
- if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
+function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:k=='t'?p.m.trf:p.m.ents).find(x=>x.id==id);if(!r)return;
+ if(k=='t')Object.assign(p,{id,eids:[],cat:'Transfers',tf:r.from_loc,tt:r.to_loc,unit:r.unit,cust:r.cust,bundles:r.bundles||'',section:r.section||'',pack:r.pack||'Bundles',pcs:r.pcs||'',qty:r.wt||''});
+ else if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
   p.lines=g.map(x=>{const it=p.m.items.find(i=>i.name==x.item)||{};return{item:x.item,pcs:x.pcs,wt:x.wt||'',uw:+it.wt||0,auto:false}})}
  else{const c=p.m.cust.find(x=>x.abbr==r.cust);p.id=id;p.eids=[];p.loc=r.loc||'';p.cat=r.cat;p.unit=r.unit;p.cust=r.cust;p.exec=r.exec||(c&&c.exec)||'';p.bundles=r.bundles;p.qty=r.qty;p.gross=r.gross||'';p.tare=r.tare||''}
  dPaint();$('#app').scrollTop=0}
-function dDel(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id),ids=k=='b'&&r&&r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc).map(x=>x.id):[id];
+function dDel(k,id){const p=dS(),r=(k=='b'?p.m.bal:k=='t'?p.m.trf:p.m.ents).find(x=>x.id==id),ids=k=='b'&&r&&r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc).map(x=>x.id):[id];
  ask(ids.length>1?'Delete this doc and its '+ids.length+' items?':'Delete this dispatch?',()=>run(async()=>{await api('/api/disp/delete',{kind:k,id,ids});await dLoad()}),'Delete')}
 // Double-save guard: one save at a time; a server 'Already saved' asks before saving the same dispatch again.
 function dPost(u,b){if(S.dsb)return;S.dsb=1;run(async()=>{try{await api(u,b);dClear();await dLoad();toast('Dispatch saved')}catch(e){if(!/^Already saved/.test(e.message))throw e;ask(e.message+' Save it again anyway?',()=>dPost(u,{...b,force:1}),'Save again')}finally{S.dsb=0}})}
-function dSave(){const p=dS();if(!p.loc)return toast('Select the location');
+function dSave(){const p=dS();
+ if(p.cat=='Transfers'){if(!p.tf||!p.tt||p.tf==p.tt)return toast('Choose different From and To locations');if(!p.cust)return toast('Select the customer');
+  if(p.unit=='pcs'){if(!String(p.section).trim())return toast('Enter the section no');if(!(+p.pcs>0))return toast('Enter the number of pcs')}else if(!(+p.qty>0))return toast('Enter the total weight');
+  return dPost('/api/disp/transfer',{id:p.id,date:p.date,from:p.tf,to:p.tt,unit:p.unit,cust:p.cust,bundles:+p.bundles||0,section:p.section,pack:p.pack,pcs:+p.pcs||0,qty:+p.qty||0})}
+ if(!p.loc)return toast('Select the location');
  if(p.cat=='BAL'){if(!p.lines.length)return toast('Select at least one item');if(p.lines.length>1&&!p.doc.trim())return toast('Enter the doc no when a doc has several items');if(p.lines.some(l=>!(+l.pcs>0)))return toast('Enter the number of pcs for every item');
   return dPost('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))})}
  if(!p.cust)return toast('Select the customer');if(!(+p.qty>0))return toast('Enter the total '+(p.unit=='kg'?'weight':'pcs'));if((+p.gross||0)<(+p.tare||0))return toast('Tare cannot be more than gross');

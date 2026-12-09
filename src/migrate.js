@@ -86,6 +86,9 @@ ex('CREATE TABLE IF NOT EXISTS mnt_done(date TEXT NOT NULL,press TEXT NOT NULL,b
 ['disp_entries','disp_bal'].forEach(t=>{if(!cols(t).includes('loc'))ex(`ALTER TABLE ${t} ADD COLUMN loc TEXT`)});
 // Customer's usual dispatch category (NULL = any); the entry screen lists only that category's customers.
 if(!cols('disp_customers').includes('cat'))ex('ALTER TABLE disp_customers ADD COLUMN cat TEXT');
+// Transfers between plants (Supa <-> Bhalwani). kg: bundles + weight; pcs: section, packaging (Bundles/Crate), pcs + weight.
+db.exec(`CREATE TABLE IF NOT EXISTS disp_transfers(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,from_loc TEXT NOT NULL,to_loc TEXT NOT NULL,unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','pcs')),cust TEXT NOT NULL,bundles REAL NOT NULL DEFAULT 0,section TEXT,pack TEXT,pcs INTEGER NOT NULL DEFAULT 0,wt REAL NOT NULL DEFAULT 0,entered_by TEXT NOT NULL,entered_at TEXT,status TEXT,lvl INTEGER NOT NULL DEFAULT 0,appr TEXT,rej TEXT,auth_by TEXT,auth_at TEXT);
+CREATE INDEX IF NOT EXISTS disp_t_d ON disp_transfers(date)`);
 
 }
 module.exports=migrate;

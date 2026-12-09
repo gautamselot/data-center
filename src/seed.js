@@ -110,6 +110,28 @@ function seed() {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+
+  // One-time: Mangesh Gawai gets the same account setup and permissions as Sandeep Raut; HOD Zamre gets view-only Transfers.
+  if (!q1("SELECT 1 x FROM kv WHERE k='trf_users'")) {
+    const { inits } = require('./routes/bulk');
+    db.exec('BEGIN');
+    try {
+      const s = q1("SELECT * FROM users WHERE lower(name)='sandeep raut'");
+      if (s) {
+        let m = q1("SELECT * FROM users WHERE lower(name)='mangesh gawai'");
+        if (!m) { const id = uid('Mangesh Gawai'); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,must_change) VALUES(?,?,?,?,?,1,?,1)", id, 'Mangesh Gawai', inits('Mangesh Gawai'), s.role, hash(DEFAULT_PW), now()); m = { id }; }
+        ex('UPDATE users SET role=?,dept=?,sup=?,mods=?,boss=? WHERE id=?', s.role, s.dept, s.sup, s.mods, s.boss, m.id);
+        ex('DELETE FROM user_perm WHERE user_id=?', m.id); ex('INSERT INTO user_perm SELECT ?,mod,res,perms FROM user_perm WHERE user_id=?', m.id, s.id);
+        ex('DELETE FROM hod_press WHERE user_id=?', m.id); ex('INSERT INTO hod_press(user_id,press) SELECT ?,press FROM hod_press WHERE user_id=?', m.id, s.id);
+        audit('system', `${m.id} set up like ${s.id}`);
+      }
+      const z = q("SELECT * FROM users WHERE lower(name) LIKE '%zamre%'");
+      if (z.length == 1) { const u = z[0]; if (u.mods != null && !String(u.mods).split(',').includes('disp')) ex('UPDATE users SET mods=? WHERE id=?', String(u.mods).split(',').filter(Boolean).concat('disp').join(','), u.id);
+        ex("INSERT INTO user_perm VALUES(?,'disp','Transfers','view') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms='view'", u.id); audit('system', `Transfers view-only for ${u.id}`); }
+      ex("INSERT INTO kv VALUES('trf_users',?)", now());
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
 }
 
 module.exports = seed;
