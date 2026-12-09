@@ -11,3 +11,5 @@ route('POST','/api/requests','admin',(u,b)=>{if(u.super)bad('Requests are raised
 route('POST','/api/requests/status','super',(u,b)=>{if(!ST.includes(b.status))bad('Invalid status');
  if(!ex('UPDATE requests SET status=?,done_at=? WHERE id=?',b.status,b.status=='completed'?today():null,+b.id).changes)bad('No such request',404);
  audit(u.id,`Request #${+b.id} set to ${b.status}`);return{ok:1}});
+route('POST','/api/requests/delete','admin',(u,b)=>{if(!ex('DELETE FROM requests WHERE id=?',+b.id).changes)bad('No such request',404);
+ audit(u.id,`Deleted request #${+b.id}`);return{ok:1}});
