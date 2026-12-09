@@ -138,6 +138,12 @@ function seed() {
     q("SELECT id FROM users WHERE lower(name) IN('sandeep raut','mangesh gawai')").forEach(u => { ex("UPDATE users SET asst=1,loc='Supa' WHERE id=?", u.id); audit('system', `${u.id}: Asst HOD, based at Supa`); });
     ex("INSERT INTO kv VALUES('asst_supa',?)", now());
   }
+
+  // One-time: Asst HODs also enter BAL dispatches and Transfers.
+  if (!q1("SELECT 1 x FROM kv WHERE k='asst_bal_trf'")) {
+    q('SELECT id FROM users WHERE asst=1').forEach(u => { ['BAL', 'Transfers'].forEach(r => ex("INSERT INTO user_perm VALUES(?,'disp',?,'view,create,report') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms='view,create,report'", u.id, r)); audit('system', `BAL and Transfers access for ${u.id}`); });
+    ex("INSERT INTO kv VALUES('asst_bal_trf',?)", now());
+  }
 }
 
 module.exports = seed;
