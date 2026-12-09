@@ -20,6 +20,8 @@ route('POST','/api/disp/entry','any',(u,b)=>{gate(u);const date=dt(b.date);if(!C
  const mx=xv(b.exec)||cu.exec||null,loc=lc(b.loc);
  const qty=nn(b.qty,'Enter the total quantity'),bun=nn(b.bundles||0,'Invalid bundles'),g=nn(b.gross||0,'Invalid gross'),t=nn(b.tare||0,'Invalid tare');
  if(!(qty>0))bad('Enter the total quantity');if(t>g)bad('Tare cannot be more than gross');const net=Math.round((g-t)*100)/100;
+ // Double-save guard: same dispatch already on record that day -> ask the user first (force=1 saves anyway).
+ if(!b.id&&!b.force){const d=q1("SELECT id FROM disp_entries WHERE date=? AND cat=? AND cust=? AND unit=? AND qty=? AND gross=? AND tare=? AND status!='rejected'",date,b.cat,cust,unit,qty,g,t);if(d)bad('Already saved: the same dispatch is entry #'+d.id+' on this date.',409)}
  if(b.id){const o=own(u,'disp_entries',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_entries SET date=?,loc=?,cat=?,unit=?,cust=?,exec=?,bundles=?,qty=?,gross=?,tare=?,net=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,now(),st,st,st,+b.id)}
  else ex('INSERT INTO disp_entries(date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,u.id,now(),newSt('disp'));
  audit(u.id,`Dispatch ${b.id?'updated':'saved'} ${date} ${b.cat} ${cust} ${qty} ${unit}`);return{ok:1}});
@@ -28,7 +30,8 @@ route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cann
  if(!ls.length)bad('Select at least one item');if(ls.length>1&&!doc)bad('Enter the doc no when a doc has several items');
  const L=ls.map(l=>{const item=String(l.item||'');if(!q1('SELECT 1 x FROM disp_items WHERE name=?',item))bad('Choose items from the list');const pcs=Math.round(nn(l.pcs,'Enter the number of pcs'));if(!(pcs>0))bad('Enter the number of pcs');return{item,pcs,wt:Math.round(nn(l.wt||0,'Invalid weight')*100)/100}});
  if(new Set(L.map(x=>x.item)).size!=L.length)bad('An item is listed twice in this doc');
- const ids=(Array.isArray(b.ids)?b.ids:[]).map(Number).filter(Boolean).slice(0,200);let by=u.id,st=newSt('disp');
+ const ids=(Array.isArray(b.ids)?b.ids:[]).map(Number).filter(Boolean).slice(0,200);
+ if(!b.force){const d=doc?q("SELECT id FROM disp_bal WHERE doc=? AND status!='rejected'",doc):q("SELECT id FROM disp_bal WHERE date=? AND COALESCE(doc,'')='' AND item=? AND pcs=? AND status!='rejected'",date,L[0].item,L[0].pcs);if(d.some(r=>!ids.includes(r.id)))bad(doc?'Already saved: doc no '+doc+' is already entered.':'Already saved: the same BAL item and pcs is already entered on this date.',409)}let by=u.id,st=newSt('disp');
  db.exec('BEGIN');try{const old=ids.map((id,i)=>{const r=own(u,'disp_bal',id);if(!i)by=r.entered_by;ex('DELETE FROM disp_bal WHERE id=?',id);return r});if(old.length&&old.every(r=>r.status=='authorized'))st='authorized';
   L.forEach(l=>ex('INSERT INTO disp_bal(date,loc,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?)',date,loc,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  audit(u.id,`BAL dispatch ${ids.length?'updated':'saved'} ${date} doc ${doc||'-'} ${L.length} item(s) ${L.reduce((a,l)=>a+l.pcs,0)} pcs`);return{ok:1}});

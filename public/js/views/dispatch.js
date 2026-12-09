@@ -62,11 +62,13 @@ function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id);
  dPaint();$('#app').scrollTop=0}
 function dDel(k,id){const p=dS(),r=(k=='b'?p.m.bal:p.m.ents).find(x=>x.id==id),ids=k=='b'&&r&&r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc).map(x=>x.id):[id];
  ask(ids.length>1?'Delete this doc and its '+ids.length+' items?':'Delete this dispatch?',()=>run(async()=>{await api('/api/disp/delete',{kind:k,id,ids});await dLoad()}),'Delete')}
+// Double-save guard: one save at a time; a server 'Already saved' asks before saving the same dispatch again.
+function dPost(u,b){if(S.dsb)return;S.dsb=1;run(async()=>{try{await api(u,b);dClear();await dLoad();toast('Dispatch saved')}catch(e){if(!/^Already saved/.test(e.message))throw e;ask(e.message+' Save it again anyway?',()=>dPost(u,{...b,force:1}),'Save again')}finally{S.dsb=0}})}
 function dSave(){const p=dS();if(!p.loc)return toast('Select the location');
  if(p.cat=='BAL'){if(!p.lines.length)return toast('Select at least one item');if(p.lines.length>1&&!p.doc.trim())return toast('Enter the doc no when a doc has several items');if(p.lines.some(l=>!(+l.pcs>0)))return toast('Enter the number of pcs for every item');
-  return run(async()=>{await api('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))});dClear();await dLoad();toast('Dispatch saved')})}
+  return dPost('/api/disp/bal',{ids:p.eids,date:p.date,loc:p.loc,doc:p.doc,lines:p.lines.map(l=>({item:l.item,pcs:+l.pcs,wt:+l.wt||0}))})}
  if(!p.cust)return toast('Select the customer');if(!(+p.qty>0))return toast('Enter the total '+(p.unit=='kg'?'weight':'pcs'));if((+p.gross||0)<(+p.tare||0))return toast('Tare cannot be more than gross');
- run(async()=>{await api('/api/disp/entry',{id:p.id,date:p.date,loc:p.loc,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0});dClear();await dLoad();toast('Dispatch saved')})}
+ dPost('/api/disp/entry',{id:p.id,date:p.date,loc:p.loc,cat:p.cat,unit:p.unit,cust:p.cust,exec:p.exec,bundles:+p.bundles||0,qty:+p.qty,gross:+p.gross||0,tare:+p.tare||0})}
 // ---- reports. dModel() feeds the screen, Excel and print (curModel in reports/models.js). Zero cells stay blank.
 // Reports count only entries that count under the Dispatch approval rule (never rejected ones).
 const dCm=()=>{const m=dS().m;return{...m,ents:m.ents.filter(r=>cnt('disp',r.st)),bal:m.bal.filter(r=>cnt('disp',r.st))}};
