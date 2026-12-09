@@ -15,6 +15,11 @@ function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tar
 function dCat(c){const p=dS(),cu=p.m.cust.find(x=>x.abbr==p.cust);if(cu&&cu.cat&&cu.cat!=c){p.cust='';p.exec=''}p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
 function dFrom(v){const p=dS();p.tf=v;if(p.tt==v)p.tt=DL.find(x=>x!=v);dPaint()}
 function dUnit(u){dS().unit=u;dPaint()}
+// Customer picker: a search box filters the list under it; when only one customer matches it is picked straight away.
+let dCL=[];
+const dCo=L=>'<option value="">Select customer</option>'+L.map(a=>`<option value="${lgEsc(a)}" ${a==dS().cust?'selected':''}>${lgEsc(a)}</option>`).join(''),
+dCsel=L=>{dCL=L.map(x=>x.abbr);return `<input placeholder="Search customer" autocomplete="off" oninput="dCq(this.value)" style="margin-bottom:6px"><select id="dcs" onchange="dCust(this.value)">${dCo(dCL)}</select>`};
+function dCq(v){v=v.trim().toLowerCase();const L=dCL.filter(a=>a.toLowerCase().includes(v)),e=$('#dcs');if(!e)return;e.innerHTML=dCo(L);if(v&&L.length==1&&dS().cust!=L[0])dCust(L[0])}
 function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';dPaint()}
 function dDate(v){dS().date=v||TD;dLoad()}
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
@@ -40,7 +45,7 @@ const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL','Transfers'].filter(c=>hasP('
  ec=m.execs.find(x=>x.name==p.exec);
  const head=`<div class="card"><div class="row"><div><label style="margin-top:0">Date</label><input type="date" value="${p.date}" max="${TD}" onchange="dDate(this.value)"></div>${trf?`<div><label style="margin-top:0">From</label><select onchange="dFrom(this.value)">${DL.map(x=>`<option ${x==p.tf?'selected':''}>${x}</option>`).join('')}</select></div><div><label style="margin-top:0">To</label><select onchange="dSet('tt',this.value)">${DL.map(x=>`<option ${x==p.tt?'selected':''}>${x}</option>`).join('')}</select></div>`:`<div><label style="margin-top:0">Location</label><select onchange="dSet('loc',this.value)"><option value="">Select location</option>${DL.map(x=>`<option ${x==p.loc?'selected':''}>${x}</option>`).join('')}</select></div>`}</div><label>Category</label><div class="oe-chs">${chips}</div></div>`;
  const f1=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
- <div><label style="margin-top:0">Customer</label><select onchange="dCust(this.value)"><option value="">Select customer</option>${m.cust.filter(x=>!x.cat||x.cat==p.cat||x.abbr==p.cust).map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div>
+ <div><label style="margin-top:0">Customer</label>${dCsel(m.cust.filter(x=>!x.cat||x.cat==p.cat||x.abbr==p.cust))}</div>
  <div><label style="margin-top:0">Marketing executive</label><select onchange="dSet('exec',this.value);dPaint()"><option value="">None</option>${m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==p.exec?'selected':''}>${lgEsc(x.name)}</option>`).join('')}</select>${ec&&ec.phone?`<small>${lgEsc(ec.phone)}</small>`:''}</div></div>
  <div class="row">${num('bundles','No of bundles','1')}${num('qty',p.unit=='kg'?'Total weight (kg)':'Total (pcs)')}</div>
  <h2 style="margin-top:18px">Weighbridge weight</h2><div class="row">${num('gross','Gross (kg)')}${num('tare','Tare (kg)')}<div><label>Net (kg)</label><b id="dnet" style="display:block;padding-top:9px">${nt}</b></div></div>${btn}</div>`;
@@ -49,7 +54,7 @@ const dEnt=()=>{const p=dS(),m=p.m,ok=[...DC,'BAL','Transfers'].filter(c=>hasP('
  <div id="dpk" class="card" style="margin-top:8px;padding:8px" ${p.pick?'':'hidden'}><input placeholder="Search items" oninput="dFilt(this.value)"><div style="max-height:240px;overflow-y:auto;margin-top:8px">${m.items.map(x=>`<label class="dk" style="display:flex;gap:10px;align-items:center;margin:0;padding:9px 4px;color:var(--ink);border-bottom:1px solid var(--line)"><input type="checkbox" data-n="${lgEsc(x.name)}" ${p.lines.some(l=>l.item==x.name)?'checked':''} onchange="dTick(this.dataset.n)"><span>${lgEsc(x.name)}</span>${x.wt?`<small style="margin-left:auto">${x.wt} kg/pc</small>`:''}</label>`).join('')||'<small>No items yet. Add them in Master data.</small>'}</div></div>
  <div id="dlines">${dLines()}</div>${btn}</div>`;
  const f3=`<div class="card" style="margin-top:12px"><div class="row"><div><label style="margin-top:0">Unit</label><div class="oe-chs">${units}</div></div>
- <div><label style="margin-top:0">Customer</label><select onchange="dSet('cust',this.value)"><option value="">Select customer</option>${m.cust.map(x=>`<option value="${lgEsc(x.abbr)}" ${x.abbr==p.cust?'selected':''}>${lgEsc(x.abbr)}</option>`).join('')}</select></div></div>
+ <div><label style="margin-top:0">Customer</label>${dCsel(m.cust)}</div></div>
  ${p.unit=='kg'?`<div class="row">${num('bundles','No of bundles','1')}${num('qty','Total weight (kg)')}</div>`:`<div class="row"><div><label>Section no</label><input list="dsecs" value="${lgEsc(p.section)}" maxlength="40" autocomplete="off" oninput="dSet('section',this.value)"><datalist id="dsecs">${(m.secs||[]).map(s=>`<option value="${lgEsc(s)}">`).join('')}</datalist></div>
  <div><label>Mode of packaging</label><div class="oe-chs">${['Bundles','Crate'].map(x=>`<button class="oe-ch ${x==p.pack?'on':''}" onclick="dSet('pack','${x}');dPaint()">${x}</button>`).join('')}</div></div></div>
  <div class="row">${num('pcs','No of pcs','1')}${num('qty','Weight (kg)')}</div>`}${btn}</div>`;
