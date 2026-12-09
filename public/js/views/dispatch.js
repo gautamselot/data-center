@@ -19,6 +19,8 @@ function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
 function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
 function dRc(v){dS().rc=v;dPaint()}
 function dClear(){Object.assign(dS(),{id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
+// BAL weight of a row: the weight entered, else pcs × the item's weight per pc from Master data.
+const dBw=r=>+r.wt||R2((+r.pcs||0)*(+((dS().m.items.find(i=>i.name==r.item)||{}).wt)||0));
 const dSum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0),dKg=a=>R2(dSum(a.filter(r=>r.unit=='kg'),r=>r.qty)),dPc=a=>R2(dSum(a.filter(r=>r.unit=='pcs'),r=>r.qty)),
  dDoc=b=>new Set(b.map(r=>r.doc?'d'+r.doc:'i'+r.id)).size,dK=x=>x?N3(x):C(''),dI=x=>x?C(String(R2(x)),R2(x)):C(''),
  dGrp=(a,f)=>{const o={};a.forEach(r=>(o[f(r)]=o[f(r)]||[]).push(r));return Object.entries(o)};
@@ -73,10 +75,10 @@ function dSave(){const p=dS();if(!p.loc)return toast('Select the location');
 // Reports count only entries that count under the Dispatch approval rule (never rejected ones).
 const dCm=()=>{const m=dS().m;return{...m,ents:m.ents.filter(r=>cnt('disp',r.st)),bal:m.bal.filter(r=>cnt('disp',r.st))}};
 function dModel(){const p=dS(),m=dCm(),cat=S.tab=='dcat',bal=cat&&p.rc=='BAL',pe=cat?m.ents.filter(r=>r.cat==p.rc):m.ents;let head,fm,calc,title,sub;
- if(!cat){head=['Date','Day','Industrial (kg)','Formwork (kg)','Commercial (kg)','Total (kg)','BAL (pcs)'];fm=[dK,dK,dK,dK,dI];
-  calc=(e,b)=>{const [i,f,c]=DC.map(x=>dKg(e.filter(r=>r.cat==x)));return[i,f,c,R2(i+f+c),dSum(b,r=>r.pcs)]};
-  title='Dispatch report: cumulative';sub=mlab(p.mo)+' · weights in kg · BAL in pcs'}
- else if(bal){head=['Date','Day','Docs','Item lines','Pcs','Weight (kg)'];fm=[dI,dI,dI,dK];calc=(e,b)=>[dDoc(b),b.length,dSum(b,r=>r.pcs),R2(dSum(b,r=>r.wt))];title='Dispatch report: BAL';sub=mlab(p.mo)+' · pcs and weight by day'}
+ if(!cat){head=['Date','Day','Industrial (kg)','Formwork (kg)','Commercial (kg)','BAL (kg)','Total (kg)'];fm=[dK,dK,dK,dK,dK];
+  calc=(e,b)=>{const [i,f,c]=DC.map(x=>dKg(e.filter(r=>r.cat==x))),w=R2(dSum(b,dBw));return[i,f,c,w,R2(i+f+c+w)]};
+  title='Dispatch report: cumulative';sub=mlab(p.mo)+' · weights in kg · BAL kg = pcs × item weight'}
+ else if(bal){head=['Date','Day','Docs','Item lines','Pcs','Weight (kg)'];fm=[dI,dI,dI,dK];calc=(e,b)=>[dDoc(b),b.length,dSum(b,r=>r.pcs),R2(dSum(b,dBw))];title='Dispatch report: BAL';sub=mlab(p.mo)+' · pcs and weight by day'}
  else{head=['Date','Day','Dispatches','Customers','Bundles','Qty (kg)','Qty (pcs)','Gross (kg)','Tare (kg)','Net WB (kg)'];fm=[dI,dI,dI,dK,dK,dK,dK,dK];
   calc=e=>[e.length,new Set(e.map(r=>r.cust)).size,R2(dSum(e,r=>r.bundles)),dKg(e),dPc(e),R2(dSum(e,r=>r.gross)),R2(dSum(e,r=>r.tare)),R2(dSum(e,r=>r.net))];title='Dispatch report: '+p.rc;sub=mlab(p.mo)+' · weights in kg'}
  const cells=(e,b)=>calc(e,b).map((x,i)=>fm[i](x));
@@ -85,17 +87,17 @@ const dTb=(t,s,h,rows)=>`<div class="card rp-card"><div class="rp-hd"><b>${t}</b
 const dTr=(...c)=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`,dV=x=>x?R2(x):'';
 const dCtl=cat=>{const p=dS();return `<div class="card"><div class="rp-ctl"><div><label style="margin-top:0">Month</label><div class="rp-mo"><button class="btn s" onclick="dMoStep(-1)" aria-label="Previous month">‹</button><input type="month" value="${p.mo}" onchange="dMo(this.value)"><button class="btn s" onclick="dMoStep(1)" aria-label="Next month">›</button></div></div>${cat?`<div><label style="margin-top:0">Category</label><select onchange="dRc(this.value)">${[...DC,'BAL'].filter(c=>hasP('disp',c,'report')).map(c=>`<option ${c==p.rc?'selected':''}>${c}</option>`).join('')}</select></div>`:''}</div><div class="rp-act"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div></div>`};
 const dNc=()=>{const m=dS().m,x=[...m.ents,...m.bal].filter(r=>!cnt('disp',r.st)),pe=x.filter(r=>r.st=='pending').length;return x.length?`<p class="sub" style="margin:4px 0 8px;color:var(--r)">${T('Not counted')}: ${pe} ${T('pending')}, ${x.length-pe} ${T('rejected')}</p>`:''};
-const dMain=()=>{let M=dModel();if(S.tab!='dcat'&&matchMedia('(max-width:640px)').matches)M={...M,head:['Date','Day','Ind.','Form.','Comm.','Total','BAL pcs'],rows:M.rows.map(r=>r.map((c,i)=>i>1&&i<6&&c.n!=null?C(String(Math.round(c.n)),c.n):c)),foot:M.foot.map(r=>r.map((c,i)=>i&&i<5&&c.n!=null?C(String(Math.round(c.n)),c.n):c))};return `<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p>${dNc()}</div><div class="rp-sc${S.tab=='dcat'?'':' rp-fit'}">${rpTbl(M)}</div></div>`};
+const dMain=()=>{let M=dModel();if(S.tab!='dcat'&&matchMedia('(max-width:640px)').matches)M={...M,head:['Date','Day','Ind.','Form.','Comm.','BAL','Total'],rows:M.rows.map(r=>r.map((c,i)=>i>1&&c.n!=null?C(String(Math.round(c.n)),c.n):c)),foot:M.foot.map(r=>r.map((c,i)=>i&&c.n!=null?C(String(Math.round(c.n)),c.n):c))};return `<div class="card rp-card"><div class="rp-hd"><b>${M.title}</b><p class="sub">${M.sub}</p>${dNc()}</div><div class="rp-sc${S.tab=='dcat'?'':' rp-fit'}">${rpTbl(M)}</div></div>`};
 const dXo=()=>{const m=dS().m,cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||'']));return{xo:r=>r.exec||cm[r.cust]||'Unassigned',xc:n=>lgEsc((m.execs.find(x=>x.name==n)||{}).phone||'')}};
-const dItemTb=(b,t,pc)=>dTb(t,mlab(dS().mo),pc?['Item','Pcs']:['Item','Docs','Pcs','Weight (kg)'],dGrp(b,r=>r.item).sort((a,c)=>dSum(c[1],r=>r.pcs)-dSum(a[1],r=>r.pcs)).map(([i,g])=>pc?dTr(lgEsc(i),dSum(g,r=>r.pcs)):dTr(lgEsc(i),dDoc(g),dSum(g,r=>r.pcs),dV(dSum(g,r=>r.wt)))).join(''));
+const dItemTb=(b,t,pc)=>dTb(t,mlab(dS().mo),pc?['Item','Pcs']:['Item','Docs','Pcs','Weight (kg)'],dGrp(b,r=>r.item).sort((a,c)=>dSum(c[1],r=>r.pcs)-dSum(a[1],r=>r.pcs)).map(([i,g])=>pc?dTr(lgEsc(i),dSum(g,r=>r.pcs)):dTr(lgEsc(i),dDoc(g),dSum(g,r=>r.pcs),dV(dSum(g,dBw)))).join(''));
 const dRep=()=>{const m=dCm(),{xo,xc}=dXo();
  const ex=dGrp(m.ents,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,es])=>dTr(lgEsc(x),xc(x),...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(dKg(es)),dV(dPc(es)),es.length)).join(''),
  cu=dGrp(m.ents,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,es])=>dTr(lgEsc(c),lgEsc(xo(es[0])),dV(dSum(es,r=>r.bundles)),dV(dKg(es)),dV(dPc(es)))).join('');
- const lo=dGrp([...m.ents.map(r=>({...r,k:'e'})),...m.bal.map(r=>({...r,k:'b'}))],r=>r.loc||'Not set').sort((a,b)=>DL.indexOf(a[0])-DL.indexOf(b[0])).map(([l,g])=>{const es=g.filter(r=>r.k=='e');return dTr(l,...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(dKg(es)),dV(dSum(g.filter(r=>r.k=='b'),r=>r.pcs)))}).join('');
- return dCtl(0)+dMain()+dTb('Location-wise',mlab(dS().mo),['Location',...DC.map(c=>c+' (kg)'),'Total (kg)','BAL (pcs)'],lo)+dTb('Executive-wise',mlab(dS().mo),['Executive','Contact',...DC.map(c=>c+' (kg)'),'Total (kg)','Pcs-based','Dispatches'],ex)+dTb('Customer-wise',mlab(dS().mo),['Customer','Executive','Bundles','Qty (kg)','Qty (pcs)'],cu)+dItemTb(m.bal,'BAL item-wise',1)};
+ const lo=dGrp([...m.ents.map(r=>({...r,k:'e'})),...m.bal.map(r=>({...r,k:'b'}))],r=>r.loc||'Not set').sort((a,b)=>DL.indexOf(a[0])-DL.indexOf(b[0])).map(([l,g])=>{const es=g.filter(r=>r.k=='e'),w=dSum(g.filter(r=>r.k=='b'),dBw);return dTr(l,...DC.map(c=>dV(dKg(es.filter(r=>r.cat==c)))),dV(w),dV(dKg(es)+w))}).join('');
+ return dCtl(0)+dMain()+dTb('Location-wise',mlab(dS().mo),['Location',...DC.map(c=>c+' (kg)'),'BAL (kg)','Total (kg)'],lo)+dTb('Executive-wise',mlab(dS().mo),['Executive','Contact',...DC.map(c=>c+' (kg)'),'Total (kg)','Pcs-based','Dispatches'],ex)+dTb('Customer-wise',mlab(dS().mo),['Customer','Executive','Bundles','Qty (kg)','Qty (pcs)'],cu)+dItemTb(m.bal,'BAL item-wise')};
 const dCatV=()=>{const p=dS(),okc=[...DC,'BAL'].filter(c=>hasP('disp',c,'report'));if(okc.length&&!okc.includes(p.rc))p.rc=okc[0];const m=dCm(),{xo,xc}=dXo();
  if(p.rc=='BAL'){const dg=dGrp(m.bal,r=>r.doc?r.date+'|d|'+r.doc:r.date+'|i|'+r.id).map(([,g])=>g).sort((a,b)=>b[0].date.localeCompare(a[0].date));
-  return dCtl(1)+dMain()+dItemTb(m.bal,'Item-wise')+dTb('Doc-wise',mlab(p.mo),['Date','Doc no','Items','Pcs','Weight (kg)'],dg.map(g=>dTr(fd(g[0].date),lgEsc(g[0].doc||'-'),g.map(x=>lgEsc(x.item)+' × '+x.pcs).join('<br>'),dSum(g,r=>r.pcs),dV(dSum(g,r=>r.wt)))).join(''))}
+  return dCtl(1)+dMain()+dItemTb(m.bal,'Item-wise')+dTb('Doc-wise',mlab(p.mo),['Date','Doc no','Items','Pcs','Weight (kg)'],dg.map(g=>dTr(fd(g[0].date),lgEsc(g[0].doc||'-'),g.map(x=>lgEsc(x.item)+' × '+x.pcs).join('<br>'),dSum(g,r=>r.pcs),dV(dSum(g,dBw)))).join(''))}
  const es=m.ents.filter(r=>r.cat==p.rc),
  cu=dGrp(es,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,g])=>dTr(lgEsc(c),lgEsc(xo(g[0])),g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)),dV(dSum(g,r=>r.net)))).join(''),
  ex=dGrp(es,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,g])=>dTr(lgEsc(x),xc(x),new Set(g.map(r=>r.cust)).size,g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)))).join('');
