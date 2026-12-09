@@ -28,7 +28,7 @@ const rqRow=r=>{const s=RQS.find(x=>x[0]==r.status);
 async function loadRq(){try{const j=await api('/api/requests'),el=$('#rqx');if(!el)return;const n=k=>j.list.filter(r=>r.status==k).length,f=S.rqf,L=f?j.list.filter(r=>r.status==f):j.list;
  el.innerHTML=`<div style="margin:0 0 10px">${RQS.map(([k,l,c])=>`<button class="rq-s ${c}" style="margin-right:6px;border:0;cursor:pointer;${f&&f!=k?'opacity:.45':''}${f==k?';outline:2px solid currentColor':''}" onclick="S.rqf=S.rqf=='${k}'?'':'${k}';loadRq()">${l} ${n(k)}</button>`).join('')}</div><div class="card" style="padding:0"><table class="rq-t"><tr class="hd"><th>Ticket</th><th>Request</th><th>Date</th><th>Photo</th><th>Status</th></tr>${L.map(rqRow).join('')||'<tr><td colspan="5">No requests</td></tr>'}</table></div>`;rqPrev()}catch(e){toast(e.message)}}
 V.req=()=>{const sa=!!S.u.sa;S.rqp=S.rqp||'';
- return `<h1>Requests</h1><p class="sub">${sa?'Set the status of each request.':'Write what should change or be added. Add a photo if it helps.'}</p>
+ return `<h1>Requests</h1>
  ${sa?'':`<div class="card"><label style="margin-top:0">What should change or be added?</label><textarea id="rqt" rows="3" placeholder="Describe the change"></textarea>
  <div class="rq-ph"><button class="btn s" onclick="$('#rqc').click()">Take photo</button><button class="btn s" onclick="$('#rqg').click()">From gallery</button></div>
  <input id="rqc" type="file" accept="image/*" capture="environment" hidden onchange="rqPick(this)"><input id="rqg" type="file" accept="image/*" hidden onchange="rqPick(this)">
@@ -45,7 +45,7 @@ function rqDel(id){ask('Delete request #'+id+'?',()=>run(async()=>{try{await api
 function rqSet(id,v){run(async()=>{try{await api('/api/requests/status',{id,status:v})}finally{loadRq()}})}
 // Custom notification (Admin/Management): pick people, write title + message. Server: /api/notify in src/routes/push.js
 V.ntf=()=>{S.nt=S.nt||{to:[],q:'',r:'',t:'',b:''};const n=S.nt;
- return `<h1>Send notification</h1><p class="sub">The phone shows the title. The full message opens in the bell when they tap it or open the app.</p><div class="card"><label style="margin-top:0">Title (shown on the phone)</label><input id="nt_t" maxlength="80" value="${lgEsc(n.t)}" oninput="S.nt.t=this.value"><label>Message (shown in the bell)</label><textarea id="nt_b" rows="4" maxlength="300" oninput="S.nt.b=this.value">${lgEsc(n.b)}</textarea>
+ return `<h1>Send notification</h1><div class="card"><label style="margin-top:0">Title (shown on the phone)</label><input id="nt_t" maxlength="80" value="${lgEsc(n.t)}" oninput="S.nt.t=this.value"><label>Message (shown in the bell)</label><textarea id="nt_b" rows="4" maxlength="300" oninput="S.nt.b=this.value">${lgEsc(n.b)}</textarea>
  <label>Send to (<span id="nt_c">${n.to.length}</span> selected)</label><div class="oe-chs" style="margin-bottom:8px">${NTR.map(r=>`<button class="oe-ch ${r==n.r?'on':''}" onclick="S.nt.r='${r}';ntList()">${r||'Everyone'}</button>`).join('')}</div>
  <input placeholder="Search name or initials" value="${lgEsc(n.q)}" oninput="S.nt.q=this.value;ntList()"><div style="display:flex;gap:8px;margin:8px 0"><button class="btn s" onclick="ntAll(1)">Select all shown</button><button class="btn s" onclick="ntAll(0)">Clear all</button></div>
  <div id="nt_l" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px">${ntRows()}</div>

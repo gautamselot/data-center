@@ -1,7 +1,7 @@
 // My account: profile, change password (8+ characters, same rule as the server), sign out.
 V.acct=()=>{const u=S.u,row=(l,v)=>v?`<div class="ac-r"><span>${l}</span><b>${v}</b></div>`:'';
  const pf=(id,l,extra='')=>`<label for="${id}">${l}</label><div class="lg-field"><input id="${id}" type="password" autocomplete="new-password" ${extra}><button type="button" class="lg-eye" onclick="acEye(this)">Show</button></div>`;
- return `<div class="ac"><h1>My account</h1><p class="sub">Your details and password.</p>
+ return `<div class="ac"><h1>My account</h1>
  <div class="card"><div class="ac-p"><div class="av">${u.ini}</div><div class="ac-n"><b>${u.name}</b><span class="b g">${RL(u)}</span></div></div>
  <div class="ac-d">${row('Sign-in ID',u.role=='admin'&&!u.sa?u.ini:u.id)}${row('Initials',u.ini)}${row('Department',u.dept)}</div></div>
  <div class="card"><b>Change password</b>

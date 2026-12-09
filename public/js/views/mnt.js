@@ -11,7 +11,7 @@ V.mbd=()=>{const f=mbS(),all=S.mb||[],pls=[...new Set(all.map(x=>x.loc).concat(P
   <div style="margin-top:6px">${sh}${ty?`<span class="b">${ty}</span>`:''}</div>${tx?`<p style="margin:8px 0 0"><b>Reason and action:</b> ${lgEsc(tx)}</p>`:''}<p class="sub" style="margin:6px 0 0">Reported by ${lgEsc(by?by.name:x.by||'?')}${x.at?' · saved '+lgEsc(x.at):''}</p>
   ${dn?`<p style="margin:8px 0 0;color:#2e7d32"><b>Completed</b> by ${lgEsc(du?du.name:dn.by)} · ${lgEsc(dn.at)}${dn.note?' · '+lgEsc(dn.note):''}</p>${dn.by==S.u.id||S.u.sa?`<button class="btn s" style="margin-top:8px" onclick="mbDone('${x.d}','${x.p}',1)">Undo</button>`:''}`:`<button class="btn" style="margin-top:10px" onclick="mbDone('${x.d}','${x.p}')">Mark completed</button>`}</div>`};
  const team=U.filter(u=>u.on&&isMnt(u));
- return `<h1>MNT · Breakdowns</h1><p class="sub">Press breakdowns reported in the daily press entry${ps.length?'':' for your presses'}. You get a notification on this device when a breakdown is saved.</p>
+ return `<h1>MNT · Breakdowns</h1>
  <div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([n,l])=>ch(f.n==n,l,`mbS().n=${n};draw()`)).join('')}</div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${[['','All'],['open','Open'],['done','Completed']].map(([k,l])=>ch(f.st==k,l,`mbS().st='${k}';draw()`)).join('')}</div>
  ${pls.length>1?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ch(!f.pl,'All plants',"mbS().pl='';mbS().p='';draw()")}${pls.map(l=>ch(f.pl==l,lgEsc(l),`mbS().pl='${lgEsc(l)}';mbS().p='';draw()`)).join('')}</div>`:''}

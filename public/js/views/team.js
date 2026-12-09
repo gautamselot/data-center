@@ -19,7 +19,7 @@ V.team=()=>{const f=umS().f,ed=!!f.id,ho=f.role=='hod',ad=f.role=='admin',hw=umH
  const mods=UM_MODS.filter(([m])=>ho||ad||m=='house').map(([m,l])=>{const on=f.mods.includes(m);
   const g=f.pm[m]||{},sub=!on?'':`<div class="tw ot" style="margin:8px 0 4px"><table class="ot"><tr><th>Resource</th>${UM_P.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${[['*','<b>All</b> <small>(whole department)</small>'],...umRes(m)].map(([r,l])=>`<tr><td>${l}</td>${UM_P.map(([p])=>`<td style="text-align:center"><input type="checkbox" aria-label="${p}" ${String(g[r]||'').split(',').includes(p)?'checked':''} onchange="umP('${m}','${r}','${p}')"></td>`).join('')}</tr>`).join('')}</table></div>`;
   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-weight:700"><input type="checkbox" ${on?'checked':''} onchange="umMod('${m}')">${l}</label>${sub}</div>`}).join('');
- return `<h1>User management</h1><p class="sub">Create and edit accounts, modules and sub-access. Management accounts have access to every press and workplace in the modules ticked.</p>
+ return `<h1>User management</h1>
  <div class="card"><b>${ed?'Edit account':'New account'}</b>
  <div class="row"><div><label>Full name</label><input value="${lgEsc(f.name)}" oninput="umS().f.name=this.value"></div>
  <div><label>Role</label><select ${f.sa?'disabled':''} onchange="umRoleSet(this.value)"><option value="admin" ${ad?'selected':''}>Management</option><option value="hod" ${ho?'selected':''}>HOD</option><option value="supervisor" ${f.role=='supervisor'?'selected':''}>Supervisor</option><option value="operator" ${f.role=='operator'?'selected':''}>Operator</option></select></div>
@@ -51,7 +51,7 @@ function tog(id){run(async()=>{try{await api('/api/users/toggle',{id})}finally{a
 function delU(id){const u=usr(id);if(!confirm('Delete '+u.name+' permanently? Their past entries stay. To only stop sign-in, untick Active instead.'))return;run(async()=>{await api('/api/users/delete',{id});await load();draw()})}// Approval rules per department (super admin). Server: src/routes/appr.js (/api/rules), src/approval.js.
 const RL_LV=[['supervisor','Supervisor'],['hod','HOD'],['management','Management']];
 V.rules=()=>{S.rl=S.rl||JSON.parse(JSON.stringify(S.rules||{}));const R=m=>S.rl[m]=S.rl[m]||{req:0,levels:['supervisor'],strict:1};
- return `<h1>Approval rules</h1><p class="sub">For each department: whether entries need approval, who approves at each level (in order), and whether official reports count only authorized entries. Nobody can authorize their own entry; a rejection needs a reason; authorized entries are locked.</p>${UM_MODS.map(([m,l])=>{const r=R(m);
+ return `<h1>Approval rules</h1>${UM_MODS.map(([m,l])=>{const r=R(m);
   return `<div class="card" style="margin-top:12px"><b>${l}</b>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" ${r.req?'checked':''} onchange="rlSet('${m}','req',this.checked?1:0)">Approval required</label>
   ${r.req?`<div class="row">${r.levels.map((v,i)=>`<div><label>Level ${i+1} approver</label><select onchange="rlLv('${m}',${i},this.value)">${RL_LV.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t} or above</option>`).join('')}</select></div>`).join('')}</div>

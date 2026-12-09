@@ -7,7 +7,7 @@ function delBk(n){if(!confirm('Delete backup '+n+'?'))return;run(async()=>{await
 const pgBody=()=>({scope:S.pg.scope,from:S.pg.from,to:S.pg.to,target:S.pg.target});
 V.maint=()=>{S.pg=S.pg||{scope:'press',from:TD.slice(0,8)+'01',to:TD,target:'',pv:null};const g=S.pg,pr=g.scope=='press';
  const opts=pr?`<option value="">All presses</option>${PID.map(p=>`<option ${p==g.target?'selected':''}>${p}</option>`).join('')}`:`<option value="">All workplaces</option>${((S.op&&S.op.wps)||[]).map(w=>`<option value="${w.id}" ${w.id==g.target?'selected':''}>${w.name}</option>`).join('')}`;
- return `<h1>Backup and purge</h1><p class="sub">Only Admin and Management see this screen.</p>
+ return `<h1>Backup and purge</h1>
  <h2>Backups</h2><div class="card"><button class="btn" onclick="backupNow()">Back up now</button> <small>A complete copy of the database. An automatic backup is also made once a day.</small></div><div id="bkx" style="margin-top:12px">Loading...</div>
  <h2>Restore</h2><div class="card"><p class="sub" style="margin-top:0">Replaces <b>all</b> current data with a backup file (.db from Download), or use Restore on a backup above. The current data is backed up first ("Before restore"). The app restarts and everyone signs in again.</p><input id="rsf" type="file" accept=".db"><button class="btn danger" style="margin-top:10px" onclick="rsAsk()">Restore from file</button></div>
  <h2>Purge a selection</h2><div class="card"><p class="sub" style="margin-top:0">Deletes entries in a date range. A backup is made first.</p>

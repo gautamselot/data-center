@@ -1,7 +1,7 @@
 // Add many operators at once (Admin only). Server side: src/routes/bulk.js
 V.bulk=()=>{const bs=U.filter(x=>x.on&&x.dept&&(x.role=='hod'||(x.role=='operator'&&x.sup)));S.bu=S.bu||{boss:'',wp:'',names:''};
  const k=S.bu,bo=bs.find(x=>x.id==k.boss),wps=S.op.wps.filter(w=>bo&&w.dept==bo.dept);
- return `<h1>Add operators</h1><p class="sub">Create many operator accounts in one go. One name per line. Each gets a login, the default password and the workplace you choose.</p>
+ return `<h1>Add operators</h1>
  <div class="card"><label style="margin-top:0">Reports to</label><select onchange="bulkSet('boss',this.value)"><option value="">Choose…</option>${bs.map(x=>`<option value="${x.id}" ${x.id==k.boss?'selected':''}>${x.name} (${x.role=='hod'?'HOD':'Supervisor'}, ${x.dept})</option>`).join('')}</select>
  <label>Workplace</label><select onchange="bulkSet('wp',this.value)"><option value="">None (assign later)</option>${wps.map(w=>`<option value="${w.id}" ${w.id==k.wp?'selected':''}>${w.name}</option>`).join('')}</select>
  <label>Names (one per line)</label><textarea id="bn" rows="10" placeholder="Full name, one per line">${k.names.replace(/</g,'&lt;')}</textarea>

@@ -3,10 +3,10 @@ const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
 const dS=()=>S.dp=S.dp||{date:TD,loc:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1>${s?`<p class="sub">${s}</p>`:""}<div id="dex">Loading...</div>`;
 V.ddash=dShell('Dashboard - Daily Dispatches','');
-V.dentry=dShell('Daily dispatches','Pick the category, then enter the dispatch.');
-V.drep=dShell('Cumulative report','Month-wise dispatches by category, executive, customer and BAL item.');
-V.dcat=dShell('Category report','Detailed month-wise report for one category.');
-V.dmst=dShell('Master data','Marketing executives, customer abbreviations and BAL items used in the entry screen.');
+V.dentry=dShell('Daily dispatches','');
+V.drep=dShell('Cumulative report','');
+V.dcat=dShell('Category report','');
+V.dmst=dShell('Master data','');
 async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
  try{p.m=await api(`/api/disp/data?from=${r[0]}&to=${r[1]}`);dPaint()}catch(e){toast(e.message)}}
 function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}

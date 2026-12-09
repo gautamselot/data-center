@@ -3,7 +3,7 @@
 const ffBlank=()=>({sec:'',cl:'',pcs:'',wt:'',op:''}),
  ffFin=r=>{const n=+String(r.sec||'').split('|')[1];return n>0&&+r.cl>0&&+r.pcs>0?Math.floor(+r.cl/n)*Math.round(+r.pcs):0},
  ffTot=()=>S.ff.rows.reduce((a,r)=>a+ffFin(r),0);
-const hwHead=(w,note)=>`<h1>${w.name}</h1><p class="sub">${note||'Enter your output for one shift. Entering the same shift again updates it until it is authorized.'}${w.target==null?'':' Daily target: '+w.target+' pcs.'}</p>`;
+const hwHead=(w,note)=>`<h1>${w.name}</h1>${note||w.target!=null?`<p class="sub">${note||""}${w.target==null?"":" Daily target: "+w.target+" pcs."}</p>`:""}`;
 const hwDS=()=>`<label style="margin-top:0">Date</label><input type="date" value="${S.od}" max="${TD}" onchange="S.od=this.value||TD;draw()"><label>Shift</label><select onchange="S.os=this.value;draw()"><option value="A" ${S.os=='A'?'selected':''}>Shift A (Day)</option><option value="B" ${S.os=='B'?'selected':''}>Shift B (Night)</option></select>`;
 function ffInit(w){const k=[S.od,S.os,w.id].join('|');if(S.ff&&S.ff.k==k)return;
  const rs=(S.op.fr||[]).filter(r=>r.op==S.u.id&&r.date==S.od&&r.shift==S.os&&r.wp==w.id).map(r=>({sec:r.sec+'|'+r.unit,cl:r.cl,pcs:r.pcs,wt:r.wt||'',op:r.opv||''}));
