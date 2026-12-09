@@ -2,13 +2,14 @@
 const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
 const dS=()=>S.dp=S.dp||{date:TD,loc:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1><p class="sub">${s}</p><div id="dex">Loading...</div>`;
+V.ddash=dShell('Dashboard - Daily Dispatches','Dispatches on the chosen date and month to date. BAL weight = pcs × item weight.');
 V.dentry=dShell('Daily dispatches','Pick the category, then enter the dispatch.');
 V.drep=dShell('Cumulative report','Month-wise dispatches by category, executive, customer and BAL item.');
 V.dcat=dShell('Category report','Detailed month-wise report for one category.');
 V.dmst=dShell('Master data','Marketing executives, customer abbreviations and BAL items used in the entry screen.');
-async function dLoad(){const p=dS(),r=/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
+async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
  try{p.m=await api(`/api/disp/data?from=${r[0]}&to=${r[1]}`);dPaint()}catch(e){toast(e.message)}}
-function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
+function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
 function dNet(){const p=dS(),e=$('#dnet');if(e)e.textContent=p.gross===''&&p.tare===''?'-':R2((+p.gross||0)-(+p.tare||0))}
 function dCat(c){const p=dS(),cu=p.m.cust.find(x=>x.abbr==p.cust);if(cu&&cu.cat&&cu.cat!=c){p.cust='';p.exec=''}p.cat=c;p.unit='kg';p.id=0;p.eids=[];dPaint()}
@@ -102,6 +103,20 @@ const dCatV=()=>{const p=dS(),okc=[...DC,'BAL'].filter(c=>hasP('disp',c,'report'
  cu=dGrp(es,r=>r.cust).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([c,g])=>dTr(lgEsc(c),lgEsc(xo(g[0])),g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)),dV(dSum(g,r=>r.net)))).join(''),
  ex=dGrp(es,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,g])=>dTr(lgEsc(x),xc(x),new Set(g.map(r=>r.cust)).size,g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)))).join('');
  return dCtl(1)+dMain()+dTb('Customer-wise',p.rc+' · '+mlab(p.mo),['Customer','Executive','Dispatches','Bundles','Qty (kg)','Qty (pcs)','Net WB (kg)'],cu)+dTb('Executive-wise',p.rc+' · '+mlab(p.mo),['Executive','Contact','Customers','Dispatches','Bundles','Qty (kg)','Qty (pcs)'],ex)};
+// ---- dashboard: chosen date + month to date, counted entries only, categories the user may report on.
+const dFk=x=>Math.round(x).toLocaleString('en-IN')+' kg',dLn=(l,v)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line)"><small>${l}</small><b>${v}</b></div>`;
+function dDd(v){dS().dd=v||YD;dLoad()}
+const dDash=()=>{const p=dS(),d=p.dd,m=dCm(),cs=[...DC,'BAL'].filter(c=>hasP('disp',c,'report')),E=m.ents.filter(r=>cs.includes(r.cat)),B=cs.includes('BAL')?m.bal:[],on=a=>a.filter(r=>r.date==d),
+ wt=(e,b)=>dKg(e)+dSum(b,dBw),de=on(E),db=on(B);
+ const card=c=>{const bal=c=='BAL',e=bal?[]:E.filter(r=>r.cat==c),b=bal?B:[],x=on(e),y=on(b),pc=dPc(x),
+  top=dGrp(bal?b:e,r=>bal?r.item:r.cust).map(([k,g])=>[k,bal?dSum(g,dBw):dKg(g)]).filter(t=>t[1]>0).sort((a,z)=>z[1]-a[1]).slice(0,3);
+  return `<div class="card"><small>${c}</small><div class="big">${dFk(wt(x,y))}</div><small>${bal?dDoc(y)+' docs · '+dSum(y,r=>r.pcs)+' pcs':x.length+' dispatches'+(pc?' · '+pc+' pcs':'')}</small>
+  <div style="margin-top:10px"><small>Month to date</small><div class="big" style="font-size:22px">${dFk(wt(e,b))}</div></div>
+  <div style="margin-top:10px"><small>${bal?'Top items':'Top customers'} this month</small>${top.map(([k,v])=>dLn(lgEsc(k),dFk(v))).join('')||dLn('-','-')}</div></div>`};
+ const ls=[...DL,...(E.concat(B).some(r=>!r.loc)?['Not set']:[])],lc=l=>{const f=a=>a.filter(r=>(r.loc||'Not set')==l);return `<div class="card"><small>${l}</small><div class="big">${dFk(wt(on(f(E)),on(f(B))))}</div><small>Month to date ${dFk(wt(f(E),f(B)))}</small></div>`};
+ return `<div class="row" style="max-width:220px"><div><label style="margin-top:0">Date</label><input type="date" value="${d}" max="${TD}" onchange="dDd(this.value)"></div></div>${dNc()}
+ <div class="grid"><div class="card"><small>Total dispatched</small><div class="big">${dFk(wt(de,db))}</div><small>${fd(d)}</small></div><div class="card"><small>Month to date</small><div class="big">${dFk(wt(E,B))}</div><small>${mlab(d.slice(0,7))}</small></div><div class="card"><small>Dispatches</small><div class="big">${de.length+dDoc(db)}</div><small>on this date</small></div></div>
+ <h2>Categories</h2><div class="grid">${cs.map(card).join('')}</div><h2>Locations</h2><div class="grid">${ls.map(lc).join('')}</div>`};
 // ---- master data
 const dMst=()=>{const m=dS().m,co=v=>'<option value="">Any category</option>'+DC.map(c=>`<option ${c==v?'selected':''}>${c}</option>`).join(''),eo=v=>'<option value="">None</option>'+m.execs.map(x=>`<option value="${lgEsc(x.name)}" ${x.name==v?'selected':''}>${lgEsc(x.name)}</option>`).join(''),
  del=(k,n)=>`<button class="btn s" data-n="${lgEsc(n)}" onclick="dDelM('${k}',this.dataset.n)">Remove</button>`;
