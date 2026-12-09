@@ -1,8 +1,8 @@
 // Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Cumulative report, Category report, Master data. Server side: src/routes/dispatch.js
 const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
 const dS=()=>S.dp=S.dp||{date:TD,loc:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
-const dShell=(t,s)=>()=>`<h1>${t}</h1><p class="sub">${s}</p><div id="dex">Loading...</div>`;
-V.ddash=dShell('Dashboard - Daily Dispatches','Dispatches on the chosen date and month to date. BAL weight = pcs × item weight.');
+const dShell=(t,s)=>()=>`<h1>${t}</h1>${s?`<p class="sub">${s}</p>`:""}<div id="dex">Loading...</div>`;
+V.ddash=dShell('Dashboard - Daily Dispatches','');
 V.dentry=dShell('Daily dispatches','Pick the category, then enter the dispatch.');
 V.drep=dShell('Cumulative report','Month-wise dispatches by category, executive, customer and BAL item.');
 V.dcat=dShell('Category report','Detailed month-wise report for one category.');
