@@ -2,8 +2,8 @@
 // First-run data: presses, the 8 starting users (password 12345) and the Housing department.
 const { db, q, q1, ex } = require('./db');
 const { PRESSES } = require('./config');
-const { now, audit, hash, uid } = require('./util');
-const { DEFAULT_PW } = require('./config');
+const { now, audit, hash, uid, check } = require('./util');
+const { pwFor } = require('./config');
 
 function seed() {
   // Seed presses
@@ -22,7 +22,7 @@ function seed() {
       ['Chandrashekhar Thorat', 'CT', 'hod']
     ].forEach(([n, i, r]) => {
       const id = uid(n);
-      ex('INSERT INTO users(id,name,ini,role,pw_hash,active,created_at) VALUES(?,?,?,?,?,1,?)', id, n, i, r, hash(DEFAULT_PW), now());
+      ex('INSERT INTO users(id,name,ini,role,pw_hash,active,created_at) VALUES(?,?,?,?,?,1,?)', id, n, i, r, hash(pwFor(r)), now());
       if (r === 'hod') PRESSES.forEach(p => ex('INSERT INTO hod_press VALUES(?,?)', id, p[0]));
     });
     audit('system', 'Database created with 5 presses and 8 users');
@@ -83,7 +83,7 @@ function seed() {
       [['Datta Ayyer', '9552528372', ['SUPA']], ['Anil Singh', '9552521180', ['SUPA', 'BHALWANI']], ['Jaynarayan Yadav', '9552521509', ['BHALWANI']]].forEach(([n, ph, l]) => {
         if (q1('SELECT 1 x FROM users WHERE lower(name)=?', n.toLowerCase())) return;
         const id = uid(n);
-        ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,phone,must_change) VALUES(?,?,?,'hod',?,1,?,'mnt',?,1)", id, n, inits(n), hash(DEFAULT_PW), now(), ph);
+        ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,phone,must_change) VALUES(?,?,?,'hod',?,1,?,'mnt',?,0)", id, n, inits(n), hash(pwFor('hod')), now(), ph);
         pl(l).forEach(p => ex("INSERT OR IGNORE INTO user_perm VALUES(?,'mnt',?,'view')", id, p));
         audit('system', `Created MNT HOD ${id} (${l.join(', ')})`);
       });
@@ -100,7 +100,7 @@ function seed() {
       [[['Rajesh Gawai', 'Sandeep Raut', 'Mangesh Gawai', 'Rohidas Rohakle', 'Shudhodhan Dhadse'], ['Industrial', 'Formwork', 'Commercial']],
        [['Naresh Somvanshi', 'Ajay Soni', 'Nitesh Kumar', 'Rahul Kumar'], ['BAL']]].forEach(([ns, rs]) => ns.forEach(n => {
         let u = q1('SELECT * FROM users WHERE lower(name)=?', n.toLowerCase());
-        if (!u) { const id = uid(n); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,must_change) VALUES(?,?,?,'hod',?,1,?,'disp',1)", id, n, inits(n), hash(DEFAULT_PW), now()); u = { id, mods: 'disp' }; }
+        if (!u) { const id = uid(n); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,must_change) VALUES(?,?,?,'hod',?,1,?,'disp',0)", id, n, inits(n), hash(pwFor('hod')), now()); u = { id, mods: 'disp' }; }
         else if (u.mods != null && !String(u.mods).split(',').includes('disp')) ex('UPDATE users SET mods=? WHERE id=?', String(u.mods).split(',').filter(Boolean).concat('disp').join(','), u.id);
         ex("DELETE FROM user_perm WHERE user_id=? AND mod='disp'", u.id);
         rs.forEach(r => ex("INSERT INTO user_perm VALUES(?,'disp',?,'view,create,report')", u.id, r));
@@ -119,7 +119,7 @@ function seed() {
       const s = q1("SELECT * FROM users WHERE lower(name)='sandeep raut'");
       if (s) {
         let m = q1("SELECT * FROM users WHERE lower(name)='mangesh gawai'");
-        if (!m) { const id = uid('Mangesh Gawai'); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,must_change) VALUES(?,?,?,?,?,1,?,1)", id, 'Mangesh Gawai', inits('Mangesh Gawai'), s.role, hash(DEFAULT_PW), now()); m = { id }; }
+        if (!m) { const id = uid('Mangesh Gawai'); ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,must_change) VALUES(?,?,?,?,?,1,?,0)", id, 'Mangesh Gawai', inits('Mangesh Gawai'), s.role, hash(pwFor(s.role)), now()); m = { id }; }
         ex('UPDATE users SET role=?,dept=?,sup=?,mods=?,boss=? WHERE id=?', s.role, s.dept, s.sup, s.mods, s.boss, m.id);
         ex('DELETE FROM user_perm WHERE user_id=?', m.id); ex('INSERT INTO user_perm SELECT ?,mod,res,perms FROM user_perm WHERE user_id=?', m.id, s.id);
         ex('DELETE FROM hod_press WHERE user_id=?', m.id); ex('INSERT INTO hod_press(user_id,press) SELECT ?,press FROM hod_press WHERE user_id=?', m.id, s.id);
@@ -143,6 +143,13 @@ function seed() {
   if (!q1("SELECT 1 x FROM kv WHERE k='asst_bal_trf'")) {
     q('SELECT id FROM users WHERE asst=1').forEach(u => { ['BAL', 'Transfers'].forEach(r => ex("INSERT INTO user_perm VALUES(?,'disp',?,'view,create,report') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms='view,create,report'", u.id, r)); audit('system', `BAL and Transfers access for ${u.id}`); });
     ex("INSERT INTO kv VALUES('asst_bal_trf',?)", now());
+  }
+
+  // One-time: nobody is forced to change their password; non-Management accounts still on Data@987 move to data123.
+  if (!q1("SELECT 1 x FROM kv WHERE k='pw_data123'")) {
+    ex('UPDATE users SET must_change=0');
+    q("SELECT id,pw_hash FROM users WHERE role!='admin'").forEach(u => { try { if (check('Data@987', u.pw_hash)) ex('UPDATE users SET pw_hash=? WHERE id=?', hash(pwFor('hod')), u.id); } catch (e) {} });
+    ex("INSERT INTO kv VALUES('pw_data123',?)", now());
   }
 }
 

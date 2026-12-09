@@ -17,7 +17,7 @@ Data Center is a factory web app for press production entry, reports, operator d
 ## Commands
 - `npm run dev`: runs `node --watch server.js` and restarts when you save a backend file.
 - `npm start` / `node server.js` / `start.bat`: runs the server normally. `start-all.bat` also starts a tunnel for phone access.
-- App URL: http://localhost:3000. Users sign in with their initials. The seeded default password is `Data@987`.
+- App URL: http://localhost:3000. Users sign in with their initials. Default passwords: `Data@987` for Management/Admin, `data123` for everyone else (no forced change).
 - Env vars: `PORT` (default 3000), `DATA_DIR` (default `./data`), `BACKUP_KEEP` (default 14).
 - The repo has **no test suite, linter, or build**. To verify a change, run the server and use the app. The manual regression checklist is in `DataCenter Documentation/10 - Developer Change Guide.md`.
 - Changes under `public/` need only a browser refresh. Changes under `src/` need a server restart.

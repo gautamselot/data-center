@@ -1,7 +1,7 @@
 'use strict';
 // User Management (super admin): create or save an account with role, modules, press access and Housing workplaces in one call.
 const {db,q,q1,ex}=require('../db');
-const {PRESSES,DEFAULT_PW}=require('../config');
+const {PRESSES,pwFor}=require('../config');
 const {now,audit,hash,uid,bad}=require('../util');
 const {ALLM,PERMS,DM,legacyPerms}=require('../access');
 const RES={press:()=>PRESSES.map(p=>p[0]),mnt:()=>PRESSES.map(p=>p[0]),disp:()=>['Industrial','Formwork','Commercial','BAL','Transfers']},wpsOf=m=>{const d=Object.keys(DM).find(k=>DM[k]==m);return q('SELECT id FROM workplaces WHERE dept=?',d).map(x=>String(x.id))},resOf=m=>RES[m]?RES[m]():wpsOf(m);
@@ -30,8 +30,8 @@ function apply(id,b,r,sup){
 const nm=b=>String(b.name||'').trim().replace(/\s+/g,' ');
 route('POST','/api/um/create','super',(u,b)=>{const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=?',n.toLowerCase()))bad('A user with this name already exists');
  const[r,sup]=roleOf(b.role),id=uid(n),ini=inits(n);
- tx(()=>{ex('INSERT INTO users(id,name,ini,role,pw_hash,active,created_at) VALUES(?,?,?,?,?,1,?)',id,n,ini,r,hash(DEFAULT_PW),now());apply(id,b,r,sup)});
- audit(u.id,`Created account ${id} (${b.role})`);return{id,ini,password:DEFAULT_PW}});
+ tx(()=>{ex('INSERT INTO users(id,name,ini,role,pw_hash,active,created_at) VALUES(?,?,?,?,?,1,?)',id,n,ini,r,hash(pwFor(r)),now());apply(id,b,r,sup)});
+ audit(u.id,`Created account ${id} (${b.role})`);return{id,ini,password:pwFor(r)}});
 route('POST','/api/um/save','super',(u,b)=>{const t=q1('SELECT * FROM users WHERE id=?',b.id);if(!t)bad('No such user',404);
  const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=? AND id<>?',n.toLowerCase(),t.id))bad('A user with this name already exists');
  if(t.super&&b.role!='admin')bad('The super admin must stay Management',403);

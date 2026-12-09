@@ -30,7 +30,6 @@ function handle(req,res){const url=req.url.split('?')[0];
  req.on('end',()=>{try{let u=null;const ck=(req.headers.cookie||'').match(/dc_session=([a-f0-9]+)/);
   if(ck)u=q1('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',ck[1],Date.now());
   if(rt.role&&!u)return send(res,401,{error:'Please sign in'});
-  if(u&&u.must_change&&!MC_OK.has(url))return send(res,403,{error:'Change your password first'});
   if(rt.role=='admin'&&u.role!='admin')return send(res,403,{error:'Admins only'});if(rt.role=='super'&&!u.super)return send(res,403,{error:'Super admin only'});
   let b={};try{b=body?clean(JSON.parse(body)):{}}catch(e){return send(res,400,{error:'Invalid request'})}if(!b||typeof b!='object')b={};
   // The server listens on 127.0.0.1 only, so cf-connecting-ip can only come from the local Cloudflare tunnel.
