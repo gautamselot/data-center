@@ -26,7 +26,7 @@ function handle(req,res){const url=req.url.split('?')[0];
  if(!rt){if(req.method=='GET'&&serveStatic(res,url))return;return send(res,404,{error:'Not found'})}
  // Cross-site forms and text/plain fetches cannot send JSON, so this also blocks CSRF.
  if(req.method!='GET'&&!/^application\/json/i.test(req.headers['content-type']||''))return send(res,415,{error:'JSON requests only'});
- let body='';req.on('data',c=>{body+=c;if(body.length>2e6)req.destroy()});
+ let body='';req.on('data',c=>{body+=c;if(body.length>(url=='/api/restore'?150e6:2e6))req.destroy()});
  req.on('end',()=>{try{let u=null;const ck=(req.headers.cookie||'').match(/dc_session=([a-f0-9]+)/);
   if(ck)u=q1('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',ck[1],Date.now());
   if(rt.role&&!u)return send(res,401,{error:'Please sign in'});

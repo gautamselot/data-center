@@ -3,8 +3,12 @@
 //   q(sql,...args)  -> all rows      q1(sql,...args) -> first row      ex(sql,...args) -> run (insert/update/delete)
 const fs=require('fs'),path=require('path');const {DatabaseSync}=require('node:sqlite');
 const {DIR}=require('./config');fs.mkdirSync(DIR,{recursive:true});
-const db=new DatabaseSync(path.join(DIR,'datacenter.db'));
+const F=path.join(DIR,'datacenter.db'),P=path.join(DIR,'restore-pending'),A=P+'.json';
+// A restore asked for in Backup and purge (routes/maintenance.js) is swapped in here, before the database opens.
+if(fs.existsSync(P+'.db')){['-wal','-shm'].forEach(x=>fs.rmSync(F+x,{force:true}));fs.renameSync(P+'.db',F)}
+const db=new DatabaseSync(F);
 db.exec('PRAGMA busy_timeout=10000');
 const q=(s,...a)=>db.prepare(s).all(...a),q1=(s,...a)=>db.prepare(s).get(...a),ex=(s,...a)=>db.prepare(s).run(...a);
+if(fs.existsSync(A)){try{const r=JSON.parse(fs.readFileSync(A,'utf8'));ex('INSERT INTO audit_log(at,user_id,action) VALUES(?,?,?)',new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),r.by,`Restored database from ${r.from}. Data before the restore: ${r.bk}`)}catch(e){console.error('Restore log failed',e.message)}fs.rmSync(A,{force:true})}
 const cols=t=>q(`PRAGMA table_info(${t})`).map(c=>c.name);
 module.exports={db,q,q1,ex,cols};

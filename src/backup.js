@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path');
 const {db}=require('./db');const {BACKUP_DIR,BACKUP_KEEP}=require('./config');
 fs.mkdirSync(BACKUP_DIR,{recursive:true});
-const NAME=/^datacenter-(auto|manual|prepurge)-\d{8}-\d{6}(-\d+)?\.db$/;
+const NAME=/^datacenter-(auto|manual|prepurge|prerestore)-\d{8}-\d{6}(-\d+)?\.db$/;
 const stamp=()=>{const d=new Date(Date.now()+5.5*36e5).toISOString();return d.slice(0,10).replace(/-/g,'')+'-'+d.slice(11,19).replace(/:/g,'')};
 function snapshot(kind='manual'){let name=`datacenter-${kind}-${stamp()}.db`,i=1;
  while(fs.existsSync(path.join(BACKUP_DIR,name)))name=`datacenter-${kind}-${stamp()}-${++i}.db`;
