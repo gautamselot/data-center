@@ -10,9 +10,10 @@ const own=(u,t,id)=>{const r=q1(`SELECT * FROM ${t} WHERE id=?`,+id);if(!r)bad('
 const cv=(u,c)=>has(u,'disp',c,'view'),cc=(u,c)=>has(u,'disp',c,'create'),M=u=>{if(!has(u,'disp','*','master'))bad('Only Management can change the master data',403)};
 const xv=v=>{v=String(v||'').trim();if(v&&!q1('SELECT 1 x FROM disp_execs WHERE name=?',v))bad('Unknown marketing executive');return v||null};
 const LOC=['Bhalwani','Supa'],lc=v=>{if(!LOC.includes(v))bad('Choose the location');return v};
+const ct=v=>{v=String(v||'');if(v&&!CATS.includes(v))bad('Invalid category');return v||null};
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
- return{cust:q('SELECT abbr,exec FROM disp_customers ORDER BY abbr COLLATE NOCASE'),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
+ return{cust:q('SELECT abbr,exec,cat FROM disp_customers ORDER BY abbr COLLATE NOCASE'),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
   ents:q('SELECT id,date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
   bal:q('SELECT id,date,loc,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id))}});
 route('POST','/api/disp/entry','any',(u,b)=>{gate(u);const date=dt(b.date);if(!CATS.includes(b.cat))bad('Choose a category');if(!cc(u,b.cat))bad('You cannot enter '+b.cat+' dispatches',403);
@@ -42,10 +43,10 @@ route('POST','/api/disp/master/add','any',(u,b)=>{gate(u);M(u);const k=MK[b.kind
  const dup=q1(`SELECT ${k[1]} x FROM ${k[0]} WHERE lower(${k[1]})=?`,n.toLowerCase());
  if(b.kind=='exec'){const ph=String(b.phone||'').trim().slice(0,30);if(dup)ex('UPDATE disp_execs SET phone=? WHERE name=?',ph,dup.x);else ex('INSERT INTO disp_execs(name,phone) VALUES(?,?)',n,ph);audit(u.id,`Dispatch master: executive ${n} ${ph}`);return{ok:1}}
  if(dup)bad('Already in the list');
- if(b.kind=='cust')ex('INSERT INTO disp_customers(abbr,exec) VALUES(?,?)',n,xv(b.exec));else ex('INSERT INTO disp_items(name,wt) VALUES(?,?)',n,rw(b.wt));
+ if(b.kind=='cust')ex('INSERT INTO disp_customers(abbr,exec,cat) VALUES(?,?,?)',n,xv(b.exec),ct(b.cat));else ex('INSERT INTO disp_items(name,wt) VALUES(?,?)',n,rw(b.wt));
  audit(u.id,`Dispatch master: added ${n}`);return{ok:1}});
 route('POST','/api/disp/master/set','any',(u,b)=>{gate(u);M(u);const n=String(b.name||'');
- if(b.kind=='cust'){if(!ex('UPDATE disp_customers SET exec=? WHERE abbr=?',xv(b.exec),n).changes)bad('No such customer',404)}
+ if(b.kind=='cust'){if(!(b.cat!==undefined?ex('UPDATE disp_customers SET cat=? WHERE abbr=?',ct(b.cat),n):ex('UPDATE disp_customers SET exec=? WHERE abbr=?',xv(b.exec),n)).changes)bad('No such customer',404)}
  else if(b.kind=='item'){if(!ex('UPDATE disp_items SET wt=? WHERE name=?',rw(b.wt),n).changes)bad('No such item',404)}else bad('Invalid list');
  audit(u.id,`Dispatch master: updated ${n}`);return{ok:1}});
 route('POST','/api/disp/master/del','any',(u,b)=>{gate(u);M(u);const k=MK[b.kind];if(!k)bad('Invalid list');const n=String(b.name||'');ex(`DELETE FROM ${k[0]} WHERE ${k[1]}=?`,n);if(b.kind=='exec')ex('UPDATE disp_customers SET exec=NULL WHERE exec=?',n);audit(u.id,`Dispatch master: removed ${n}`);return{ok:1}});

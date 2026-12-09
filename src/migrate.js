@@ -84,6 +84,8 @@ if(!cols('users').includes('phone'))ex('ALTER TABLE users ADD COLUMN phone TEXT'
 ex('CREATE TABLE IF NOT EXISTS mnt_done(date TEXT NOT NULL,press TEXT NOT NULL,by TEXT,at TEXT,note TEXT,PRIMARY KEY(date,press))');
 // Dispatch location (Bhalwani/Supa); older rows stay NULL.
 ['disp_entries','disp_bal'].forEach(t=>{if(!cols(t).includes('loc'))ex(`ALTER TABLE ${t} ADD COLUMN loc TEXT`)});
+// Customer's usual dispatch category (NULL = any); the entry screen lists only that category's customers.
+if(!cols('disp_customers').includes('cat'))ex('ALTER TABLE disp_customers ADD COLUMN cat TEXT');
 
 }
 module.exports=migrate;
