@@ -151,6 +151,12 @@ function seed() {
     q("SELECT id,pw_hash FROM users WHERE role!='admin'").forEach(u => { try { if (check('Data@987', u.pw_hash)) ex('UPDATE users SET pw_hash=? WHERE id=?', hash(pwFor('hod')), u.id); } catch (e) {} });
     ex("INSERT INTO kv VALUES('pw_data123',?)", now());
   }
+
+  // One-time: Asst HODs get dispatch Entry only (no Reports tick = no dispatch dashboard or reports).
+  if (!q1("SELECT 1 x FROM kv WHERE k='asst_entry_only'")) {
+    q("SELECT p.user_id,p.res,p.perms FROM user_perm p JOIN users u ON u.id=p.user_id WHERE u.asst=1 AND p.mod='disp'").forEach(r => ex("UPDATE user_perm SET perms=? WHERE user_id=? AND mod='disp' AND res=?", r.perms.split(',').filter(x => x != 'report').join(',') || 'view', r.user_id, r.res));
+    ex("INSERT INTO kv VALUES('asst_entry_only',?)", now());
+  }
 }
 
 module.exports = seed;
