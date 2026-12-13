@@ -11,6 +11,9 @@ const mine=(u,o)=>{if(o&&o.entered_by!=u.id&&!has(u,'found','*','edit'))bad('Thi
 const FR=['cast','start','inp','out','gr','dr','cl','pcs','bil','fuel','alloy'],FN=['inp','out','gr','dr','cl','pcs','bil','fuel'],SR=['loc','alloy','cast','len','pcs','qty'];
 route('GET','/api/found/day','any',(u,b,res)=>{ck(u,'view','create');const d=dt(res.query.get('date')),s=q1('SELECT rows,entered_by,entered_at FROM found_stock WHERE date=?',d);
  return{ents:q('SELECT furnace,cols,pa,pb,entered_by,entered_at FROM found_entries WHERE date=? ORDER BY furnace',d).map(r=>({...r,cols:JSON.parse(r.cols)})),stock:s&&{...s,rows:JSON.parse(s.rows)}}});
+// Dashboard: every furnace sheet and log stock sheet in a date range.
+route('GET','/api/found/range','any',(u,b,res)=>{ck(u,'view','report');const f=dt(res.query.get('from')),t=dt(res.query.get('to'));
+ return{ents:q('SELECT date,furnace,cols FROM found_entries WHERE date BETWEEN ? AND ?',f,t).map(r=>({...r,cols:JSON.parse(r.cols)})),stock:q('SELECT date,rows FROM found_stock WHERE date BETWEEN ? AND ?',f,t).map(r=>({...r,rows:JSON.parse(r.rows)}))}});
 route('POST','/api/found/entry','any',(u,b)=>{ck(u,'create');const d=dt(b.date),f=cl(b.furnace,20);if(!f)bad('Enter the furnace');
  const cs=(Array.isArray(b.cols)?b.cols:[]).slice(0,6).map(c=>{const o={};FR.forEach(k=>o[k]=cl(c&&c[k],40));num(o,FN,'Enter numbers only in the quantity rows');return o});
  if(!cs.some(c=>FR.some(k=>c[k])))bad('Fill at least one cast');
