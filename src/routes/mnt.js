@@ -1,6 +1,6 @@
 'use strict';
 // MNT: mark a press breakdown completed (or undo it). Anyone with MNT access to the press may mark it; undo = the person who marked it, or the super admin.
-const {q,q1,ex}=require('../db');const {now,audit,bad}=require('../util');const {has,can}=require('../access');const {notify}=require('../push');const {brkOf,isBrk}=require('../mnt');const {route}=require('../router');
+const {q,ex}=require('../db');const {now,audit,bad}=require('../util');const {has,can}=require('../access');const {notify}=require('../push');const {brkOf,isBrk}=require('../mnt');const {route}=require('../router');
 route('POST','/api/mnt/done','any',(u,b)=>{const d=String(b.date||''),p=String(b.press||'');if(!has(u,'mnt',p,'view'))bad('You do not have MNT access to this press',403);
  const x=brkOf(d,p);if(!isBrk(x))bad('No breakdown for this press and date',404);
  if(b.undo){if(!x.dn)return{ok:1};if(x.dn.by!=u.id&&!u.super)bad('Only the person who marked it can undo it',403);ex('DELETE FROM mnt_done WHERE date=? AND press=?',d,p);audit(u.id,`MNT reopened breakdown ${d} ${p}`);return{ok:1}}

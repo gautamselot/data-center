@@ -27,9 +27,6 @@ All endpoints below are registered in `src/routes/`. All non-public routes requi
 | POST | `/api/users` | Super | Create account and return generated password |
 | POST | `/api/users/reset` | Super | Reset account password and delete that user's sessions |
 | POST | `/api/users/toggle` | Super | Toggle active state; cannot deactivate self |
-| POST | `/api/users/press` | Super | Toggle HOD press assignment |
-| POST | `/api/dept` | Super | Create department |
-| POST | `/api/users/dept` | Super | Change user's department |
 | POST | `/api/users/remark` | Any + manager check | Update operator/user remark for a managed department |
 
 ## Operator module
@@ -40,13 +37,10 @@ All endpoints below are registered in `src/routes/`. All non-public routes requi
 | POST | `/api/op/target` | Any + manager check | Set workplace target |
 | POST | `/api/op/assign` | Any + manager check | Toggle operator/workplace assignment |
 | POST | `/api/op/entry` | Any + operator role + assignment | Create/update operator's shift entry |
-| POST | `/api/op/authorize` | Any + manager/supervisor check | Authorize or undo authorization, depending on role |
 
 ## Admin and maintenance
 | Method | Endpoint | Gate | Purpose |
 |---|---|---|---|
-| POST | `/api/sample` | Super | Generate sample press entries for a month |
-| POST | `/api/clear` | Super | Clear press entries and metadata |
 | GET | `/api/db` | Super | Read-only table viewer; up to 300 latest rows/table |
 | GET | `/api/backups` | Super | List backups and retention settings |
 | POST | `/api/backup` | Super | Create manual snapshot |

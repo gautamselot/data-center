@@ -10,7 +10,6 @@ const umS=()=>S.um=S.um||{q:'',f:umBlank()};
 const umRoleOf=u=>u.role=='admin'?'admin':u.role=='hod'?(u.asst?'asst':'hod'):u.sup?'supervisor':'operator';
 const umHW=()=>S.op.wps.filter(w=>w.dept=='Housing');
 const umPR=()=>[...PID].sort((a,b)=>a.slice(1)-b.slice(1));
-const umChip=(on,l,js)=>`<button type="button" class="oe-ch ${on?'on':''}" onclick="${js}">${l}</button>`;
 const umAcc=u=>{if(u.role=='admin'&&u.mods.length==UM_MODS.length)return 'All modules';const a=[];if(u.mods.includes('press'))a.push('Press'+(u.pr.length?` (${u.pr.length==PID.length?'all':umPR().filter(p=>u.pr.includes(p)).join(', ')})`:''));if(u.mods.includes('disp'))a.push('Dispatches');
  if(u.mods.includes('house')){const n=(S.op.asg[u.id]||[]).length,t=umHW().length;a.push('Housing'+(n&&u.role!='admin'?` (${n==t?'all':n+' of '+t})`:''))}if(u.mods.includes('mach'))a.push('Machine Shop');if(u.mods.includes('found'))a.push('Foundry');if(u.mods.includes('mnt'))a.push('MNT');return a.join(', ')||'None'};
 function umList(){const q=umS().q.trim().toLowerCase(),L=U.filter(u=>!q||(u.name+' '+u.id+' '+RL(u)).toLowerCase().includes(q));
@@ -35,8 +34,6 @@ V.team=()=>{const f=umS().f,ed=!!f.id,ho=f.role=='hod'||f.role=='asst',ad=f.role
  <h2>Housing workplaces</h2><div class="card"><div class="row"><div><label style="margin-top:0">New workplace</label><input id="wn2"></div><div><label style="margin-top:0">Daily target (optional)</label><input id="wt2" type="number" min="0"></div><div style="align-self:end"><button class="btn s" onclick="umAddW()">Add workplace</button></div></div></div>`};
 function umMod(m){const f=umS().f;if(f.mods.includes(m)){f.mods=f.mods.filter(x=>x!=m);delete f.pm[m]}else{f.mods=[...f.mods,m];const d=umDef(f.role,m);f.pm[m]=d?{'*':d}:{}}draw()}
 function umP(m,r,p){const f=umS().f,g=f.pm[m]=f.pm[m]||{},s=new Set(String(g[r]||'').split(',').filter(Boolean));s.has(p)?s.delete(p):s.add(p);if(s.size)g[r]=UM_P.map(x=>x[0]).filter(x=>s.has(x)).join(',');else delete g[r];draw()}
-function umSub(k,v){const f=umS().f,all=k=='pr'?umPR():umHW().map(w=>w.id);
- if(v=='all')f[k]=all.every(x=>f[k].includes(x))?[]:[...all];else f[k]=f[k].includes(v)?f[k].filter(x=>x!=v):[...f[k],v];draw()}
 function umRoleSet(v){const f=umS().f;f.role=v;if(v=='operator'||v=='supervisor'){f.mods=f.mods.filter(m=>m=='house');Object.keys(f.pm).forEach(m=>{if(m!='house')delete f.pm[m]})}
  f.mods.forEach(m=>{const g=f.pm[m]=v=='admin'?{}:(f.pm[m]||{}),d=umDef(v,m);if(d)g['*']=d;else delete g['*']});draw()}
 function umEdit(id){const u=usr(id);if(!u)return;umS().f={id,name:u.name,ph:u.ph||'',loc:u.loc||'Supa',role:umRoleOf(u),lang:u.lang||'en',mods:[...u.mods],pr:[...u.pr],wp:[...(S.op.asg[id]||[])],pm:JSON.parse(JSON.stringify(u.pm||{})),boss:u.boss||'',sa:u.sa};draw();$('#app').scrollTop=0}

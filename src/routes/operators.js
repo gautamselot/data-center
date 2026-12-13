@@ -2,7 +2,7 @@
 // Operator module: workplaces, machines, targets, assignments, operator entries, authorization.
 const {q,q1,ex}=require('../db');
 const {now,today,audit,bad}=require('../util');
-const {isMgr,can,wpd,has,setPerm}=require('../access');const {newSt}=require('../approval');const {act}=require('./appr');
+const {isMgr,can,wpd,has,setPerm}=require('../access');const {newSt}=require('../approval');
 const {route}=require('../router');const {notifyMgmt}=require('../push');
 route('POST','/api/op/workplace','any',(u,b)=>{const dept=u.role=='hod'?u.dept:String(b.dept||(q1('SELECT name FROM departments ORDER BY name')||{}).name||'');if(!dept||!isMgr(u,dept))bad('Not allowed',403);const n=String(b.name||'').trim();if(!n)bad('Enter a workplace name');const t=b.target===''||b.target==null?null:Math.max(0,+b.target||0);
  try{ex('INSERT INTO workplaces(dept,name,target) VALUES(?,?,?)',dept,n,t)}catch(e){bad('That workplace already exists')}audit(u.id,`Added workplace ${n} (${dept})`);return{ok:1}});
@@ -17,5 +17,3 @@ route('POST','/api/op/entry','any',(u,b)=>{if(u.role!='operator'||!can(u,'house'
  const o=q1('SELECT status FROM op_entries WHERE date=? AND shift=? AND workplace_id=? AND machine_id=? AND operator=?',date,b.shift,w.id,mc,u.id);if(o&&o.status=='authorized')bad('This entry is authorized and locked. Ask your supervisor or HOD.',403);
  ex('INSERT INTO op_entries(date,shift,workplace_id,machine_id,operator,actual,target,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(date,shift,workplace_id,machine_id,operator) DO UPDATE SET actual=excluded.actual,target=excluded.target,entered_at=excluded.entered_at,status=excluded.status,lvl=0,appr=NULL,rej=NULL',date,b.shift,w.id,mc,u.id,a,w.target,now(),newSt('house'));
  audit(u.id,`Operator entry ${date} ${b.shift} ${w.name} = ${a}`);notifyMgmt(u,'house',`${w.name} entry ${o?'updated':'saved'}`,`${date} · Shift ${b.shift} · ${a}`,`o-${date}-${b.shift}-${w.id}-${u.id}`);return{ok:1}});
-// Old one-button authorize/undo (kept for compatibility); the rules live in approval.js.
-route('POST','/api/op/authorize','any',(u,b)=>{const e=q1('SELECT status FROM op_entries WHERE id=?',+b.id);if(!e)bad('No such entry',404);act(u,{mod:'house',ref:b.id,act:e.status=='authorized'?'undo':'auth'});return{ok:1}});

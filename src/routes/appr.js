@@ -1,7 +1,7 @@
 'use strict';
 // Approvals: authorize / reject (reason required) / undo for Press (ref "date|press"), Housing (ref = op_entries id) and Dispatch (ref "e:id" or "b:id,id" for a BAL doc).
 // Approval rules per department: super admin only.
-const {db,q,q1,ex}=require('../db');const {now,audit,bad}=require('../util');const {ALLM}=require('../access');const {LV,decide}=require('../approval');const {route}=require('../router');
+const {db,q1,ex}=require('../db');const {now,audit,bad}=require('../util');const {ALLM}=require('../access');const {LV,decide}=require('../approval');const {route}=require('../router');
 const log=(u,m,ref,act,o,reason)=>{ex('INSERT INTO appr_log(mod,ref,act,lvl,by,reason,at) VALUES(?,?,?,?,?,?,?)',m,ref,act,o.lvl,u.id,reason||null,now());audit(u.id,`${act=='auth'?(o.st=='authorized'?'Authorized':'Approved level '+o.lvl+' of'):act=='reject'?'Rejected':'Undid authorization of'} ${m} entry ${ref}${act=='reject'?' ('+reason+')':''}`)};
 function act(u,b){const m=String(b.mod||''),ref=String(b.ref||''),a=String(b.act||''),reason=String(b.reason||'').trim();
  if(m=='press'){const[d,p]=ref.split('|'),e=q1('SELECT * FROM entry_meta WHERE date=? AND press=?',d,p);if(!e)bad('No such entry',404);

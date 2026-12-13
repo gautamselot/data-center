@@ -1,6 +1,6 @@
 'use strict';
 // What the browser receives from /api/state, shaped per role. pub() = the safe public view of a user.
-const {q,q1}=require('./db');const {F}=require('./config');const {modsOf,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
+const {q}=require('./db');const {F}=require('./config');const {modsOf,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
 // pm (permission grid) only for yourself, or for everyone when the super admin asks.
 const pub=(u,full)=>({dg:desig(u),asst:u.asst?1:0,loc:u.loc||'',boss:u.boss||'',...(full?{pm:permsOf(u.id)}:{}),sa:u.super?1:0,dept:u.dept||'',remark:u.remark||'',ph:u.phone||'',lang:u.lang||'en',sup:u.sup?1:0,id:u.id,name:u.name,ini:u.ini,role:u.role,on:u.active,mods:modsOf(u),pr:q('SELECT press FROM hod_press WHERE user_id=?',u.id).map(x=>x.press)});
 // Workplaces: View = all entries there; Create only = your own entries there.

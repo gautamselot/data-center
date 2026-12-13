@@ -60,7 +60,6 @@ flowchart TB
 | `ops` | `views/operators.js` | Operator module management and summaries |
 | `roster` | `views/roster.js` | Operator details / assignments |
 | `maint` | `views/maintenance.js` | Backups and purge |
-| `oentry` | `views/operators.js` | Operator's own data-entry view |
 | `oauth` | `views/operators.js` | Supervisor authorization view |
 
 ## Navigation

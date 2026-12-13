@@ -8,5 +8,5 @@ nav{padding:0 6px}nav button{padding:10px 11px;font-size:13px}main{padding:14px 
 input,select,textarea{font-size:16px;min-height:44px}.row{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr;gap:10px}.big{font-size:24px}
 .card{padding:12px}table{font-size:13px}th,td{padding:7px 7px}td input{width:84px}
 .tw th:first-child,.tw td:first-child{position:sticky;left:0;background:var(--card);z-index:1;white-space:normal;min-width:96px;max-width:120px}
-.login{margin-top:3vh}.tiles{grid-template-columns:1fr 1fr}.btn.s{min-height:40px}}
+.tiles{grid-template-columns:1fr 1fr}.btn.s{min-height:40px}}
 @media(max-width:360px){.grid,.tiles{grid-template-columns:1fr}}
