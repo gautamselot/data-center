@@ -30,7 +30,7 @@ function draw(){
  const all=GRP(S.u),gs=all.filter(g=>g.vis),ag=all.find(g=>g.on&&g.subs.some(s=>s[0]==S.tab));
  $('#nav').innerHTML=gs.length<2?'':gs.filter(g=>g.on||S.u.role=='admin').map(g=>g.on?`<button class="${ag&&ag.k==g.k?'on':''}" onclick="go('${g.subs[0][0]}')">${g.l}</button>`:`<button disabled title="${g.live?'No access':'Coming soon'}">${g.l}</button>`).join('');
  $('#sub').innerHTML=ag&&ag.subs.length>1?ag.subs.map(([k,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${l}</button>`).join(''):'';
- document.documentElement.style.setProperty('--mc',(MODS.find(m=>ag&&m[0]==ag.k)||[])[3]||'var(--acc)');// module colour for tabs, header strip, KPI cards
+ document.documentElement.style.setProperty('--mc',(MODS.find(m=>ag&&m[0]==ag.k)||[])[3]||'var(--acc)');// department colour for the main navbar tab
  document.querySelectorAll('#nav .on,#sub .on').forEach(b=>b.scrollIntoView({inline:'center',block:'nearest'}));
  $('#app').innerHTML=vw(S.tab);if(S.tab=='entry'){['A','B'].forEach(s=>{const c=$('#off'+s);if(c&&c.checked)offchg(s)});calc()}if(S.tab=='db')loadDb();if(S.tab=='maint')loadBk();if(S.tab=='req')loadRq();if(/^d(dash|entry|rep|cat|mst)$/.test(S.tab))dLoad();hiFont();hiApply();
 }
