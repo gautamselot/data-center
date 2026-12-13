@@ -17,4 +17,6 @@ async function send(s,txt){try{const r=await fetch(s.endpoint,{method:'POST',hea
 function notify(ids,n){if(!ids.length)return;const ts=Date.now();ex('DELETE FROM notifs WHERE ts<?',ts-90*864e5);
  ids.forEach(id=>ex('INSERT INTO notifs(user_id,title,body,url,tag,at,ts) VALUES(?,?,?,?,?,?,?)',id,n.title,n.body||'',n.url||'/',n.tag||null,now(),ts));
  const txt=JSON.stringify({...n,body:n.pb!=null?n.pb:n.body});q(`SELECT * FROM push_subs WHERE user_id IN(${ids.map(()=>'?').join()})`,...ids).forEach(s=>send(s,txt))}
-module.exports={keys,notify};
+// Entry saved: alert the management logins and super admin who see this module (same as press entries).
+const notifyMgmt=(u,mod,title,body,tag)=>{const {can}=require('./access');notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,mod)).map(x=>x.id),{title,body:`${body?body+' · ':''}by ${u.name}`.slice(0,200),url:'/',tag})};
+module.exports={keys,notify,notifyMgmt};

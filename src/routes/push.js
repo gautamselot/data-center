@@ -10,4 +10,6 @@ route('GET','/api/notifs','any',u=>({list:q('SELECT id,title,body,url,at,rd FROM
 route('POST','/api/notify','admin',(u,b)=>{const t=String(b.title||'').trim().slice(0,80),m=String(b.body||'').trim().slice(0,300);if(!t)bad('Write a title');
  const ids=[...new Set(Array.isArray(b.to)?b.to.map(String):[])].filter(id=>q1('SELECT 1 x FROM users WHERE id=? AND active=1',id));if(!ids.length)bad('Choose at least one person');
  notify(ids,{title:t,body:m,pb:m?'Tap to read the message':'',url:'/?bell=1',tag:'c'+Date.now()});audit(u.id,`Sent notification "${t}" to ${ids.length} user(s)`);return{ok:1,n:ids.length}});
+// Delete one notification (id) or all of this user's (all).
+route('POST','/api/notifs/delete','any',(u,b)=>{if(b.all)ex('DELETE FROM notifs WHERE user_id=?',u.id);else ex('DELETE FROM notifs WHERE id=? AND user_id=?',+b.id,u.id);return{ok:1}});
 route('POST','/api/notifs/read','any',u=>{ex('UPDATE notifs SET rd=1 WHERE user_id=? AND rd=0',u.id);return{ok:1}});

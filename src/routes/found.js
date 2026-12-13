@@ -1,6 +1,6 @@
 'use strict';
 // Foundry Production: furnace entry (date + furnace, up to 6 casts) and log stock addition (date; ten 8" and ten 5" log rows). Access: found module, resource '*'.
-const {q,q1,ex}=require('../db');const {now,today,audit,bad}=require('../util');const {has}=require('../access');const {route}=require('../router');
+const {q,q1,ex}=require('../db');const {now,today,audit,bad}=require('../util');const {has}=require('../access');const {route}=require('../router');const {notifyMgmt}=require('../push');
 const dt=s=>{s=String(s||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s>today())bad('Invalid or future date');return s};
 const ck=(u,...ps)=>{if(!ps.some(p=>has(u,'found','*',p)))bad('No access to Foundry Production',403)};
 const cl=(v,n)=>String(v==null?'':v).trim().slice(0,n);
@@ -20,10 +20,10 @@ route('POST','/api/found/entry','any',(u,b)=>{ck(u,'create');const d=dt(b.date),
  const pn=v=>{const x=+(v||0);if(!Number.isInteger(x)||x<0)bad('Persons must be a whole number');return x},pa=pn(b.pa),pb=pn(b.pb);
  const o=q1('SELECT entered_by FROM found_entries WHERE date=? AND furnace=?',d,f);mine(u,o);
  ex('INSERT INTO found_entries(date,furnace,cols,pa,pb,entered_by,entered_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(date,furnace) DO UPDATE SET cols=excluded.cols,pa=excluded.pa,pb=excluded.pb,entered_at=excluded.entered_at',d,f,JSON.stringify(cs),pa,pb,u.id,now());
- audit(u.id,`Foundry entry ${o?'updated':'saved'} ${d} furnace ${f}`);return{ok:1}});
+ audit(u.id,`Foundry entry ${o?'updated':'saved'} ${d} furnace ${f}`);notifyMgmt(u,'found',`Foundry entry ${o?'updated':'saved'}`,`${d} · furnace ${f}`,`f-${d}-${f}`);return{ok:1}});
 route('POST','/api/found/stock','any',(u,b)=>{ck(u,'create');const d=dt(b.date),r=b.rows||{};
  const sec=a=>(Array.isArray(a)?a:[]).slice(0,10).map(x=>{const o={};SR.forEach(k=>o[k]=cl(x&&x[k],40));num(o,['len','pcs','qty'],'Len, Pcs and Qty must be numbers');return o}),rows={s8:sec(r.s8),s5:sec(r.s5)};
  if(![...rows.s8,...rows.s5].some(x=>SR.some(k=>x[k])))bad('Fill at least one row');
  const o=q1('SELECT entered_by FROM found_stock WHERE date=?',d);mine(u,o);
  ex('INSERT INTO found_stock(date,rows,entered_by,entered_at) VALUES(?,?,?,?) ON CONFLICT(date) DO UPDATE SET rows=excluded.rows,entered_at=excluded.entered_at',d,JSON.stringify(rows),u.id,now());
- audit(u.id,`Log stock addition ${o?'updated':'saved'} ${d}`);return{ok:1}});
+ audit(u.id,`Log stock addition ${o?'updated':'saved'} ${d}`);notifyMgmt(u,'found',`Log stock ${o?'updated':'added'}`,d,`fs-${d}`);return{ok:1}});

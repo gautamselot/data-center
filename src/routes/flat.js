@@ -1,7 +1,7 @@
 'use strict';
 // Flatness shift entry: rows of section / C/L / PCS / WT/PC / O/P. Final pieces = floor(C/L / section length) * PCS, computed here.
 // The shift total is stored in op_entries so targets, authorization and locking work like every other workplace.
-const {db,q1,ex}=require('../db');const {now,today,audit,bad}=require('../util');const {can,has}=require('../access');const {newSt}=require('../approval');const SEC=require('../sections');const {route}=require('../router');
+const {db,q1,ex}=require('../db');const {now,today,audit,bad}=require('../util');const {can,has}=require('../access');const {newSt}=require('../approval');const SEC=require('../sections');const {route}=require('../router');const {notifyMgmt}=require('../push');
 route('POST','/api/op/flat','any',(u,b)=>{if(u.role!='operator'||!can(u,'house'))bad('Only operators use this form',403);
  const date=String(b.date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today())bad('Invalid or future date');if(!['A','B'].includes(b.shift))bad('Choose a shift');
  const w=q1('SELECT * FROM workplaces WHERE id=?',+b.wp);if(!w||w.name!='Flatness'||!has(u,'house',w.id,'create'))bad('This workplace is not assigned to you',403);
@@ -11,4 +11,4 @@ route('POST','/api/op/flat','any',(u,b)=>{if(u.role!='operator'||!can(u,'house')
  db.exec('BEGIN');try{ex('DELETE FROM flat_rows WHERE date=? AND shift=? AND workplace_id=? AND operator=?',date,b.shift,w.id,u.id);
   rows.forEach(r=>ex('INSERT INTO flat_rows(date,shift,workplace_id,operator,section,unit,cl,pcs,wt,opv,fin) VALUES(?,?,?,?,?,?,?,?,?,?,?)',date,b.shift,w.id,u.id,r.c,r.un,r.cl,r.pcs,r.wt,r.op,r.fin));
   ex('INSERT INTO op_entries(date,shift,workplace_id,machine_id,operator,actual,target,entered_at,status) VALUES(?,?,?,0,?,?,?,?,?) ON CONFLICT(date,shift,workplace_id,machine_id,operator) DO UPDATE SET actual=excluded.actual,target=excluded.target,entered_at=excluded.entered_at,status=excluded.status,lvl=0,appr=NULL,rej=NULL',date,b.shift,w.id,u.id,tot,w.target,now(),newSt('house'));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
- audit(u.id,`Flatness entry ${date} ${b.shift} = ${tot} pcs`);return{ok:1,total:tot}});
+ audit(u.id,`Flatness entry ${date} ${b.shift} = ${tot} pcs`);notifyMgmt(u,'house',`${w.name} flatness entry saved`,`${date} · Shift ${b.shift} · ${tot} pcs`,`fl-${date}-${b.shift}-${w.id}-${u.id}`);return{ok:1,total:tot}});
