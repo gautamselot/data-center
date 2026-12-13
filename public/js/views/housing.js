@@ -32,4 +32,14 @@ const hwReview=w=>{const es=S.op.ents.filter(e=>e.wp==w.id&&e.date==S.od),fr=(S.
  return `${hwHead(w,'Entries for the selected day.')}<div class="card"><label style="margin-top:0">Date</label><input type="date" value="${S.od}" max="${TD}" onchange="S.od=this.value||TD;draw()"></div><h2>Entries</h2>${opTable(es,true)}${w.name=='Flatness'?`<h2>Flatness rows</h2>${ffTable(fr)}`:''}`};
 V.hw=id=>{const w=wpOf(id);S.od=S.od||TD;S.os=S.os||'A';
  if(!w)return `<h1>Housing Correction</h1><p class="sub">${S.u.role=='operator'?'No workplace is assigned to you yet. Ask your HOD to assign one.':'No workplaces yet. Add them in User Management, Operators.'}</p>`;
- return S.u.role=='operator'&&w.mine?(w.name=='Flatness'?flatForm(w):genForm(w)):hwReview(w)};
+ return S.u.role=='operator'&&w.mine?(w.name=='Flatness'?flatForm(w):genForm(w)):hwReview(w)};// Dashboard: output against target per workplace for the chosen period, day by day, and entries still waiting for approval.
+V.hdash=()=>{const n=S.hn=S.hn||7,fr=iso(Date.now()-(n-1)*864e5),E=S.op.ents.filter(e=>e.date>=fr&&e.date<=TD),C=E.filter(e=>cnt('house',e.st)),sm=L=>L.reduce((a,e)=>a+e.actual,0);
+ const ch=[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([k,l])=>`<button type="button" class="oe-ch ${n==k?'on':''}" onclick="S.hn=${k};draw()">${l}</button>`).join('');
+ const kp=(l,v)=>`<div class="card"><small class="sub">${l}</small><div style="font-weight:700;font-size:22px">${v}</div></div>`,pc=(a,t)=>t?Math.round(a/t*100)+'%':'-';
+ const wr=S.op.wps.map(w=>{const L=C.filter(e=>e.wp==w.id),d=new Set(L.map(e=>e.date)).size,t=w.target==null?0:w.target*d;return{w,a:sm(L),t,d}}),ta=sm(C),tt=wr.reduce((a,r)=>a+r.t,0),pd=E.filter(e=>e.st=='pending');
+ const days=[...new Set(C.map(e=>e.date))].sort().reverse();
+ return `<h1>Dashboard · Housing Correction</h1><div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap">${ch}</div></div>
+ <div class="grid">${kp('Output (pcs)',ta)}${kp('Target (pcs)',tt||'-')}${kp('Achieved',pc(ta,tt))}${kp('Entries',C.length)}${kp('Waiting approval',pd.length)}</div>
+ <div class="card"><h2 style="margin-top:0">By workplace</h2><div class="tw"><table><tr><th>Workplace</th><th>Days worked</th><th>Output</th><th>Target</th><th>Achieved</th></tr>${wr.map(r=>`<tr><td>${r.w.name}</td><td>${r.d}</td><td>${r.a}</td><td>${r.t||'-'}</td><td>${pc(r.a,r.t)}</td></tr>`).join('')||'<tr><td colspan="5">No workplaces</td></tr>'}</table></div></div>
+ <div class="card"><h2 style="margin-top:0">Day by day</h2>${days.length?`<div class="tw"><table><tr><th>Date</th><th>Output</th><th>Entries</th></tr>${days.map(d=>{const L=C.filter(e=>e.date==d);return `<tr><td>${fd(d)}</td><td>${sm(L)}</td><td>${L.length}</td></tr>`}).join('')}</table></div>`:'<p class="sub" style="margin:0">Nothing counted in this period.</p>'}</div>
+ <h2>Waiting approval</h2>${opTable(pd,true)}`};
