@@ -18,7 +18,7 @@ function draw(){
   if(S.sel==null)S.sel=localStorage.getItem('dc_last')||'';
   $('#app').innerHTML=`<div class="lg">
   <section class="lg-brand"><div class="lg-logo"><img src="${ICON}" alt=""></div><h1>Data Center</h1><p>Virtual Boss</p> </section>
-  <section class="lg-form"><form onsubmit="login();return false"><h2>Log-in</h2><p class="lg-sub">Tap the ID field to pick your tile, or type your ID.</p>
+  <section class="lg-form"><form onsubmit="login();return false"><h2>Sign in</h2><p class="lg-sub">Tap the ID field to pick your tile, or type your ID.</p>
    <label for="lu">Your ID or initials</label><div class="lg-field"><input id="lu" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Choose or type your ID" value="${lgEsc(S.sel)}" onfocus="lgShow()" onclick="if($('#lgp').hidden)lgShow()" oninput="lgType(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();$('#lp').focus()}"><button type="button" class="lg-eye" onclick="lgToggle()">Choose</button></div>
    <div class="lg-pick" id="lgp" hidden></div>
    <label for="lp">Password</label><div class="lg-field"><input id="lp" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="lg-eye" onclick="lgEye(this)">Show</button></div>

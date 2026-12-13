@@ -1,5 +1,5 @@
 /* Phone layout for the whole app (under 640px). */
-html{-webkit-text-size-adjust:100%;overflow-x:hidden}body{overflow-x:clip;min-height:100vh;min-height:100dvh}main{min-width:0}.card,.tw{max-width:100%}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button,.btn,nav,.oe-ch{-webkit-user-select:none;user-select:none}body{overflow-x:clip;min-height:100vh;min-height:100dvh}main{min-width:0}.card,.tw{max-width:100%}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 #modal{overflow-y:auto}#mbody{max-height:90dvh;overflow-y:auto;width:100%}.btn,nav button,select{min-height:44px}
 @media(max-width:640px){
 body{font-size:15px}.bar{flex-wrap:wrap;padding:8px 12px;gap:6px}.wm{height:32px}.sp{display:none}.brand{flex:1}

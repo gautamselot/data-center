@@ -7,7 +7,7 @@
 .rq-t th,.rq-t td{padding:11px 12px;text-align:left;vertical-align:top;white-space:normal;border-bottom:1px solid var(--line)}
 .rq-t tr:last-child td{border-bottom:0}.rq-t th{color:var(--mut);font-size:12.5px;font-weight:600}
 .rq-n{font-weight:800;white-space:nowrap}.rq-tx{white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px}
-.rq-s{display:inline-block;padding:3px 12px;border-radius:99px;font:700 12px inherit;white-space:nowrap}
+.rq-s{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:12px;font-family:inherit;white-space:nowrap}
 .rq-s.p{background:var(--rt);color:var(--r)}.rq-s.o{background:var(--yt);color:var(--y)}.rq-s.c{background:var(--gt);color:var(--g)}
 .rq-sel{width:auto;min-width:130px;font-weight:700;border-width:2px}
 .rq-sel.p{border-color:var(--r);color:var(--r)}.rq-sel.o{border-color:var(--y);color:var(--y)}.rq-sel.c{border-color:var(--g);color:var(--g)}
@@ -26,7 +26,7 @@ const rqD=d=>d?fd(d)+' '+d.slice(0,4):'';
 const rqRow=r=>{const s=RQS.find(x=>x[0]==r.status);
  return `<tr><td class="rq-n">#${r.id}</td><td class="rq-tx">${r.text}<br><small>${(usr(r.u)||{name:r.u}).name}</small></td><td>${rqD(r.at)}${r.done_at?`<br><small>Done ${rqD(r.done_at)}</small>`:''}</td><td>${r.ph?`<button class="btn s" onclick="rqPhoto(${r.id})">View photo</button>`:'<small>No photo</small>'}</td><td>${S.u.sa?`<select class="rq-sel ${s[2]}" onchange="rqSet(${r.id},this.value)">${RQS.map(([k,l])=>`<option value="${k}" ${k==r.status?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="rq-s ${s[2]}">${s[1]}</span>`}<button class="btn s" style="margin-left:6px" onclick="rqDel(${r.id})">Delete</button></td></tr>`};
 async function loadRq(){try{const j=await api('/api/requests'),el=$('#rqx');if(!el)return;const n=k=>j.list.filter(r=>r.status==k).length,f=S.rqf,L=f?j.list.filter(r=>r.status==f):j.list;
- el.innerHTML=`<div style="margin:0 0 10px">${RQS.map(([k,l,c])=>`<button class="rq-s ${c}" style="margin-right:6px;border:0;cursor:pointer;${f&&f!=k?'opacity:.45':''}${f==k?';outline:2px solid currentColor':''}" onclick="S.rqf=S.rqf=='${k}'?'':'${k}';loadRq()">${l} ${n(k)}</button>`).join('')}</div><div class="card" style="padding:0"><table class="rq-t"><tr class="hd"><th>Ticket</th><th>Request</th><th>Date</th><th>Photo</th><th>Status</th></tr>${L.map(rqRow).join('')||'<tr><td colspan="5">No requests</td></tr>'}</table></div>`;rqPrev()}catch(e){toast(e.message)}}
+ el.innerHTML=`<div style="margin:0 0 10px">${RQS.map(([k,l,c])=>`<button class="rq-s ${c}" style="margin:0 6px 6px 0;min-height:36px;padding:6px 14px;border:0;cursor:pointer;${f&&f!=k?'opacity:.45':''}${f==k?';outline:2px solid currentColor':''}" onclick="S.rqf=S.rqf=='${k}'?'':'${k}';loadRq()">${l} ${n(k)}</button>`).join('')}</div><div class="card" style="padding:0"><table class="rq-t"><tr class="hd"><th>Ticket</th><th>Request</th><th>Date</th><th>Photo</th><th>Status</th></tr>${L.map(rqRow).join('')||'<tr><td colspan="5">No requests</td></tr>'}</table></div>`;rqPrev()}catch(e){toast(e.message)}}
 V.req=()=>{const sa=!!S.u.sa;S.rqp=S.rqp||'';
  return `<h1>Requests</h1>
  ${sa?'':`<div class="card"><label style="margin-top:0">What should change or be added?</label><textarea id="rqt" rows="3" placeholder="Describe the change"></textarea>
