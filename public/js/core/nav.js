@@ -16,7 +16,7 @@ const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'
  const press=[],pr=resP('press',PID,'report').length;if(pr)press.push(['dash','Dashboard']);if(u.role!='operator'&&resP('press',PID,'create').length)press.push(['entry','Entry']);if(pr)press.push(['repc','Press report'],['repp','Press wise report']);if(hasP('press','*','master'))press.push(['tgt','Targets']);
  const hs=[];W.forEach(w=>hs.push(['hw'+w.id,w.name]));if(!W.length)hs.push(['hw0','Workplaces']);if(resP('house',['*',...W.map(w=>w.id)],'view','auth').length)hs.push(['oauth',u.role=='operator'?'Authorize':'Overview']);
  const dsp=[],dr=resP('disp',DCX,'report').length;if(dr)dsp.push(['ddash','Dashboard']);if(resP('disp',[...DCX,'Transfers'],'create').length||hasP('disp','Transfers','view'))dsp.push(['dentry','Entry']);if(dr)dsp.push(['drep','Cumulative report'],['dcat','Category report']);if(hasP('disp','*','master'))dsp.push(['dmst','Master data']);
- const fd=resP('found',['*'],'view','report').length?[['fdash','Dashboard']]:[];if(resP('found',['*'],'view','create').length)fd.push(['fentry','Foundry entry'],['flog','Log stock addition']);
+ const fr=resP('found',['*'],'view','report').length,fd=fr?[['fdash','Dashboard']]:[];if(resP('found',['*'],'view','create').length)fd.push(['fentry','Foundry entry'],['flog','Log stock add']);if(fr)fd.push(['frep','Foundry report'],['flrep','Log stock report']);
  const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k)&&(k!='found'||fd.length>0);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:k=='found'?fd:[]}});
  const x=(k,l,subs,show)=>{if(show)g.push({k,l,live:1,on:true,vis:true,subs})};
  

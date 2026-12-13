@@ -14,7 +14,7 @@ function fdRe(){const f=fdS();FDR.forEach(([k,,t])=>{if(t=='c')f.cols.forEach((c
  if(f.st)['s8','s5'].forEach(s=>['pcs','qty'].forEach(k=>{const e=$('#fs-'+s+k);if(e)e.textContent=fdF(fdSum(f.st[s],k))}))}
 const fdBy=x=>{if(!x)return '<p class="sub" style="margin:8px 0 0">Not saved yet for this date.</p>';const b=usr(x.entered_by);return `<p class="sub" style="margin:8px 0 0">Saved by ${lgEsc(b?b.name:x.entered_by||'?')} · ${lgEsc(x.entered_at||'')}</p>`};
 const fdIn=(v,js,t,ro)=>`<input ${t=='t'?'type="text"':t=='time'?'type="time"':'type="number" inputmode="decimal" step="any" min="0"'} value="${lgEsc(v==null?'':String(v))}" oninput="${js};fdRe()"${ro?' disabled':''}>`;
-const fdDate=()=>`<label>Date<input type="date" max="${TD}" value="${fdS().date}" onchange="if(this.value){fdS().date=this.value;draw()}"></label>`;
+const fdDate=()=>`<label style="margin-top:0;max-width:220px">Date<input type="date" max="${TD}" value="${fdS().date}" onchange="if(this.value){fdS().date=this.value;draw()}"></label>`;
 V.fentry=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)return `<h1>Foundry entry</h1><div class="card">${fdDate()}<p class="sub">Loading…</p></div>`;
  const fs=f.day.ents.map(x=>x.furnace),ch=fs.map(x=>`<button type="button" class="oe-ch ${x==f.fur?'on':''}" onclick="fdS().fur=${lgEsc(JSON.stringify(x))};fdPick();draw()">${lgEsc(x)}</button>`).join('');
  const row=([k,l,t])=>`<tr><td><b>${l}</b></td>${f.cols.map((c,i)=>t=='c'?`<td id="fc-${k}-${i}">${fdC(c,k)}</td>`:`<td>${fdIn(c[k],`fdS().cols[${i}].${k}=this.value`,t,ro)}</td>`).join('')}<td id="ft-${k}"><b>${fdT(k)}</b></td></tr>`;
@@ -24,11 +24,13 @@ V.fentry=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)re
  <div class="card"><div class="tw"><table><tr><th>Details</th>${[1,2,3,4,5,6].map(n=>`<th>${n}</th>`).join('')}<th>Total</th></tr>${FDR.map(row).join('')}${ps('pa','Persons - A')}${ps('pb','Persons - B')}</table></div>
  ${ro?'':`<button class="btn" style="margin-top:12px" onclick="fdSave()">Save</button>`}</div>`};
 function fdSave(){const f=fdS();if(!f.fur)return toast('Enter the furnace');run(async()=>{await api('/api/found/entry',{date:f.date,furnace:f.fur,cols:f.cols,pa:f.pa,pb:f.pb});f.ld='';toast('Saved');draw()})}
-V.flog=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)return `<h1>Log stock addition</h1><div class="card">${fdDate()}<p class="sub">Loading…</p></div>`;
+V.flog=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)return `<h1>Log stock add</h1><div class="card">${fdDate()}<p class="sub">Loading…</p></div>`;
+ const z=f.sz,pk=[['s8','8"'],['s5','5"']].map(([k,l])=>`<button type="button" class="oe-ch ${z==k?'on':''}" onclick="fdS().sz='${k}';draw()">${l} logs</button>`).join('');
+ if(!z)return `<h1>Log stock add</h1><div class="card"><p class="sub" style="margin-top:0">Choose the log size</p><div style="display:flex;gap:6px;flex-wrap:wrap">${pk}</div></div>`;
  const sec=(s,sz,ql)=>`<div class="card"><h2 style="margin-top:0">${sz} logs</h2><div class="tw"><table><tr><th>Sr No</th><th>Size</th>${FSR.map(([k,l])=>`<th>${k=='qty'?ql:l}</th>`).join('')}</tr>
  ${f.st[s].map((r,i)=>`<tr><td>${i+1}</td><td>${sz}</td>${FSR.map(([k,,t])=>`<td>${fdIn(r[k],`fdS().st.${s}[${i}].${k}=this.value`,t,ro)}</td>`).join('')}</tr>`).join('')}
  <tr><td colspan="6" style="text-align:right"><b>Total ${sz.replace('"',' Inch')}</b></td><td id="fs-${s}pcs"><b>${fdF(fdSum(f.st[s],'pcs'))}</b></td><td id="fs-${s}qty"><b>${fdF(fdSum(f.st[s],'qty'))}</b></td></tr></table></div></div>`;
- return `<h1>Log stock addition</h1><div class="card">${fdDate()}${fdBy(f.sx)}</div>${sec('s8','8"','QTY')}${sec('s5','5"','Stock')}
+ return `<h1>Log stock add</h1><div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${pk}</div>${fdDate()}${fdBy(f.sx)}</div>${z=='s8'?sec('s8','8"','QTY'):sec('s5','5"','Stock')}
  ${ro?'':`<button class="btn" onclick="fdSave2()">Save</button>`}`};
 function fdSave2(){const f=fdS();run(async()=>{await api('/api/found/stock',{date:f.date,rows:f.st});f.ld='';toast('Saved');draw()})}
 // Dashboard: totals for the chosen period from /api/found/range, then day by day.
@@ -42,3 +44,20 @@ V.fdash=()=>{const b=fbS();fbLoad();const ch=[[1,'Today'],[7,'7 days'],[30,'30 d
  const tr=d=>{const L=C.filter(c=>c.date==d),sk=b.d.stock.filter(x=>x.date==d);return `<tr><td>${d.split('-').reverse().join('-')}</td><td>${[...new Set(b.d.ents.filter(e=>e.date==d).map(e=>lgEsc(e.furnace)))].join(', ')}</td><td>${L.length}</td><td>${fdF(sm(L,'inp'))}</td><td>${fdF(sm(L,'out'))}</td><td>${fdP(sm(L,'out'),sm(L,'inp'))}</td><td>${fdF(sm(L,'nd'))}</td><td>${fdF(sm(L,'bil'))}</td><td>${fdF(sm(L,'fuel'))}</td><td>${fdF(ST(sk,'s8','qty'))}</td><td>${fdF(ST(sk,'s5','qty'))}</td></tr>`};
  return top+`<div class="grid">${kp('Casts',C.length)}${kp('Input RM',fdF(sm(C,'inp')))}${kp('Output',fdF(sm(C,'out')))}${kp('Rec %',fdP(sm(C,'out'),sm(C,'inp')),'%')}${kp('Net dross',fdF(sm(C,'nd')))}${kp('Dross rec %',fdP(sm(C,'dr'),sm(C,'gr')),'%')}${kp('Billet output',fdF(sm(C,'bil')))}${kp('Fuel used',fdF(sm(C,'fuel')))}${kp('8" logs added (QTY)',fdF(ST(b.d.stock,'s8','qty')))}${kp('5" logs added (Stock)',fdF(ST(b.d.stock,'s5','qty')))}</div>
  <div class="card"><h2 style="margin-top:0">Day by day</h2>${days.length?`<div class="tw"><table><tr><th>Date</th><th>Furnaces</th><th>Casts</th><th>Input RM</th><th>Output</th><th>Rec %</th><th>Net dross</th><th>Billet output</th><th>Fuel used</th><th>8" QTY</th><th>5" Stock</th></tr>${days.map(tr).join('')}</table></div>`:'<p class="sub" style="margin:0">Nothing entered in this period.</p>'}</div>`};
+// Reports: every cast (Foundry report) or every log row (Log stock report) between two dates, from /api/found/range.
+const frS=()=>S.fr=S.fr||{fr:iso(Date.now()-6*864e5),to:TD,ld:'',d:null};
+function frLoad(){const r=frS(),k=r.fr+r.to;if(r.ld==k)return;r.ld=k;r.d=null;api(`/api/found/range?from=${r.fr}&to=${r.to}`).then(j=>{if(r.ld==k){r.d=j;draw()}}).catch(e=>{r.ld='';toast(e.message)})}
+const frTop=t=>{const r=frS(),dd=(k,l)=>`<div><label style="margin-top:0">${l}</label><input type="date" max="${TD}" value="${r[k]}" onchange="if(this.value){frS().${k}=this.value;draw()}"></div>`;return `<h1>${t}</h1><div class="card"><div class="row" style="max-width:460px">${dd('fr','From')}${dd('to','To')}</div></div>`};
+const frD=d=>d.split('-').reverse().join('-');
+V.frep=()=>{const r=frS();frLoad();const top=frTop('Foundry report');if(!r.d)return top+'<div class="card"><p class="sub" style="margin:0">Loading…</p></div>';
+ const C=r.d.ents.flatMap(e=>e.cols.filter(c=>FDR.some(([k,,t])=>t!='c'&&c[k])).map(c=>({...c,date:e.date,fur:e.furnace}))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:String(a.fur).localeCompare(b.fur));
+ if(!C.length)return top+'<div class="card"><p class="sub" style="margin:0">Nothing entered in this period.</p></div>';
+ const T=k=>['inp','out','gr','dr','nd','pcs','bil','fuel'].includes(k)?fdF(fdSum(C,k)):k=='rec'?fdP(fdSum(C,'out'),fdSum(C,'inp')):k=='drr'?fdP(fdSum(C,'dr'),fdSum(C,'gr')):'';
+ return top+`<div class="card"><div class="tw"><table><tr><th>Date</th><th>Furnace</th>${FDR.map(([,l])=>`<th>${l}</th>`).join('')}</tr>${C.map(c=>`<tr><td>${frD(c.date)}</td><td>${lgEsc(c.fur)}</td>${FDR.map(([k])=>`<td>${lgEsc(String(fdC(c,k)))}</td>`).join('')}</tr>`).join('')}
+ <tr><td colspan="2"><b>Total</b></td>${FDR.map(([k])=>`<td><b>${T(k)}</b></td>`).join('')}</tr></table></div></div>`};
+V.flrep=()=>{const r=frS();frLoad();const top=frTop('Log stock report');if(!r.d)return top+'<div class="card"><p class="sub" style="margin:0">Loading…</p></div>';
+ const St=[...r.d.stock].sort((a,b)=>a.date<b.date?-1:1);
+ const sec=(s,sz,ql)=>{const L=St.flatMap(x=>(x.rows[s]||[]).filter(o=>FSR.some(([k])=>o[k])).map(o=>({...o,date:x.date})));
+  return `<div class="card"><h2 style="margin-top:0">${sz} logs</h2>${L.length?`<div class="tw"><table><tr><th>Date</th>${FSR.map(([k,l])=>`<th>${k=='qty'?ql:l}</th>`).join('')}</tr>${L.map(o=>`<tr><td>${frD(o.date)}</td>${FSR.map(([k])=>`<td>${lgEsc(o[k]||'')}</td>`).join('')}</tr>`).join('')}
+  <tr><td colspan="5" style="text-align:right"><b>Total ${sz.replace('"',' Inch')}</b></td><td><b>${fdF(fdSum(L,'pcs'))}</b></td><td><b>${fdF(fdSum(L,'qty'))}</b></td></tr></table></div>`:'<p class="sub" style="margin:0">Nothing entered in this period.</p>'}</div>`};
+ return top+sec('s8','8"','QTY')+sec('s5','5"','Stock')};
