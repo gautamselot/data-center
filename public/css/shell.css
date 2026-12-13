@@ -55,8 +55,8 @@ input,select,textarea{transition:border-color .15s ease,box-shadow .15s ease}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgb(217 179 108/.25);outline:none}
 .b{box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}
 nav button{transition:color .15s ease,border-color .15s ease}
-/* Department colour on the main navbar tab only (--mc is set in draw()). */
-#nav button.on{border-color:var(--mc,var(--acc))}
+/* Department colour on the active main navbar and sub-navbar tabs (--mc is set in draw()). */
+#nav button.on,#sub button.on{border-color:var(--mc,var(--acc))}
 /* Buttons: a soft warm gradient that follows the theme (cards in light, graphite in dark); main buttons get a faint gold edge. Danger stays red. */
 :root{--bt1:#fffcf2;--bt2:#fbecc2;--btb:#ecd28e;--btx:#3a2a08;--bs1:#fff;--bs2:#f7f5f0;--bsb:var(--line)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bt1:#f3d79c;--bt2:#ddb56a;--btb:#e8c785;--btx:#1d1608;--bs1:#30343b;--bs2:#2a2d33;--bsb:var(--line)}}
