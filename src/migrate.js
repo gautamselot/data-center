@@ -94,6 +94,9 @@ if(!cols('users').includes('asst'))ex('ALTER TABLE users ADD COLUMN asst INTEGER
 if(!cols('users').includes('loc'))ex('ALTER TABLE users ADD COLUMN loc TEXT');
 // BAL dispatches record the customer too (Outward entry picks the customer first).
 if(!cols('disp_bal').includes('cust'))ex('ALTER TABLE disp_bal ADD COLUMN cust TEXT');
+// Foundry Production: furnace entry (one row per date + furnace, casts as JSON) and log stock addition (one row per date, 8" and 5" rows as JSON).
+db.exec(`CREATE TABLE IF NOT EXISTS found_entries(date TEXT NOT NULL,furnace TEXT NOT NULL,cols TEXT NOT NULL,pa INTEGER NOT NULL DEFAULT 0,pb INTEGER NOT NULL DEFAULT 0,entered_by TEXT,entered_at TEXT,PRIMARY KEY(date,furnace));
+CREATE TABLE IF NOT EXISTS found_stock(date TEXT PRIMARY KEY,rows TEXT NOT NULL,entered_by TEXT,entered_at TEXT)`);
 
 }
 module.exports=migrate;
