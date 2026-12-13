@@ -49,15 +49,16 @@ const frS=()=>S.fr=S.fr||{fr:iso(Date.now()-6*864e5),to:TD,ld:'',d:null};
 function frLoad(){const r=frS(),k=r.fr+r.to;if(r.ld==k)return;r.ld=k;r.d=null;api(`/api/found/range?from=${r.fr}&to=${r.to}`).then(j=>{if(r.ld==k){r.d=j;draw()}}).catch(e=>{r.ld='';toast(e.message)})}
 const frTop=t=>{const r=frS(),dd=(k,l)=>`<div><label style="margin-top:0">${l}</label><input type="date" max="${TD}" value="${r[k]}" onchange="if(this.value){frS().${k}=this.value;draw()}"></div>`;return `<h1>${t}</h1><div class="card"><div class="row" style="max-width:460px">${dd('fr','From')}${dd('to','To')}</div></div>`};
 const frD=d=>d.split('-').reverse().join('-');
-V.frep=()=>{const r=frS();frLoad();const top=frTop('Foundry report');if(!r.d)return top+'<div class="card"><p class="sub" style="margin:0">Loading…</p></div>';
- const C=r.d.ents.flatMap(e=>e.cols.filter(c=>FDR.some(([k,,t])=>t!='c'&&c[k])).map(c=>({...c,date:e.date,fur:e.furnace}))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:String(a.fur).localeCompare(b.fur));
- if(!C.length)return top+'<div class="card"><p class="sub" style="margin:0">Nothing entered in this period.</p></div>';
- const T=k=>['inp','out','gr','dr','nd','pcs','bil','fuel'].includes(k)?fdF(fdSum(C,k)):k=='rec'?fdP(fdSum(C,'out'),fdSum(C,'inp')):k=='drr'?fdP(fdSum(C,'dr'),fdSum(C,'gr')):'';
- return top+`<div class="card"><div class="tw"><table><tr><th>Date</th><th>Furnace</th>${FDR.map(([,l])=>`<th>${l}</th>`).join('')}</tr>${C.map(c=>`<tr><td>${frD(c.date)}</td><td>${lgEsc(c.fur)}</td>${FDR.map(([k])=>`<td>${lgEsc(String(fdC(c,k)))}</td>`).join('')}</tr>`).join('')}
- <tr><td colspan="2"><b>Total</b></td>${FDR.map(([k])=>`<td><b>${T(k)}</b></td>`).join('')}</tr></table></div></div>`};
-V.flrep=()=>{const r=frS();frLoad();const top=frTop('Log stock report');if(!r.d)return top+'<div class="card"><p class="sub" style="margin:0">Loading…</p></div>';
- const St=[...r.d.stock].sort((a,b)=>a.date<b.date?-1:1);
- const sec=(s,sz,ql)=>{const L=St.flatMap(x=>(x.rows[s]||[]).filter(o=>FSR.some(([k])=>o[k])).map(o=>({...o,date:x.date})));
-  return `<div class="card"><h2 style="margin-top:0">${sz} logs</h2>${L.length?`<div class="tw"><table><tr><th>Date</th>${FSR.map(([k,l])=>`<th>${k=='qty'?ql:l}</th>`).join('')}</tr>${L.map(o=>`<tr><td>${frD(o.date)}</td>${FSR.map(([k])=>`<td>${lgEsc(o[k]||'')}</td>`).join('')}</tr>`).join('')}
-  <tr><td colspan="5" style="text-align:right"><b>Total ${sz.replace('"',' Inch')}</b></td><td><b>${fdF(fdSum(L,'pcs'))}</b></td><td><b>${fdF(fdSum(L,'qty'))}</b></td></tr></table></div>`:'<p class="sub" style="margin:0">Nothing entered in this period.</p>'}</div>`};
- return top+sec('s8','8"','QTY')+sec('s5','5"','Stock')};
+// One model per report (head/rows/foot) shared by the screen, Excel (xl) and print (prt).
+const fNc=v=>{const n=+v;return v!==''&&v!=null&&!isNaN(n)?C(lgEsc(String(v)),n):C(lgEsc(String(v??'')))};
+function fModel(){const r=frS(),sub=frD(r.fr)+' to '+frD(r.to);
+ if(S.tab=='frep'){const C2=r.d.ents.flatMap(e=>e.cols.filter(c=>FDR.some(([k,,t])=>t!='c'&&c[k])).map(c=>({...c,date:e.date,fur:e.furnace}))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:String(a.fur).localeCompare(b.fur));
+  const T=k=>['inp','out','gr','dr','nd','pcs','bil','fuel'].includes(k)?fdF(fdSum(C2,k)):k=='rec'?fdP(fdSum(C2,'out'),fdSum(C2,'inp')):k=='drr'?fdP(fdSum(C2,'dr'),fdSum(C2,'gr')):'';
+  return{title:'Foundry report',sub,head:['Date','Furnace',...FDR.map(([,l])=>l)],rows:C2.map(c=>[C(frD(c.date)),C(lgEsc(c.fur)),...FDR.map(([k,,t])=>t=='t'||t=='time'?C(lgEsc(c[k]||'')):fNc(fdC(c,k)))]),foot:C2.length?[[{...C('Total'),s:2},...FDR.map(([k])=>fNc(T(k)))]]:[]}}
+ const St=[...r.d.stock].sort((a,b)=>a.date<b.date?-1:1),rows=[],foot=[];
+ [['s8','8"'],['s5','5"']].forEach(([s,sz])=>{const L=St.flatMap(x=>(x.rows[s]||[]).filter(o=>FSR.some(([k])=>o[k])).map(o=>({...o,date:x.date})));if(!L.length)return;
+  L.forEach(o=>rows.push([C(frD(o.date)),C(sz),...FSR.map(([k,,t])=>t=='t'?C(lgEsc(o[k]||'')):fNc(o[k]||''))]));foot.push([{...C('Total '+sz.replace('"',' Inch')),s:6},fNc(fdF(fdSum(L,'pcs'))),fNc(fdF(fdSum(L,'qty')))])});
+ return{title:'Log stock report',sub:sub+' · QTY for 8" logs, Stock for 5" logs',head:['Date','Size',...FSR.map(([,l])=>l=='QTY'?'QTY / Stock':l)],rows,foot}}
+const frV=t=>{const r=frS();frLoad();const top=frTop(t);if(!r.d)return top+'<div class="card"><p class="sub" style="margin:0">Loading…</p></div>';const M=fModel();
+ return top+`<div class="card">${M.rows.length?`<div class="rp-act" style="margin-bottom:12px"><button class="btn s" onclick="xl()">Excel</button><button class="btn s" onclick="prt()">Printable report (PDF)</button></div>${tbl(M)}`:'<p class="sub" style="margin:0">Nothing entered in this period.</p>'}</div>`};
+V.frep=()=>frV('Foundry report');V.flrep=()=>frV('Log stock report');
