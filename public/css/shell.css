@@ -55,3 +55,13 @@ input,select,textarea{transition:border-color .15s ease,box-shadow .15s ease}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgb(217 179 108/.25);outline:none}
 .b{box-shadow:inset 0 0 0 1px rgb(0 0 0/.05)}
 nav button{transition:color .15s ease,border-color .15s ease}
+/* Palette: cool steel neutrals (from the logo blue), gold for main actions, one colour per module (--mc, set in draw()). */
+:root{--bg:#eef2f6;--card:#fff;--ink:#18202b;--mut:#5d6a7a;--line:#d9e0e8;--pri:#1d3b5c;--onpri:#fff;--acc:#b5832a;--tbh:#f3f6f9;--r:#c0392b;--g:#1d8a4b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13171d;--card:#1c222b;--ink:#e9edf2;--mut:#93a0b0;--line:#2b333e;--pri:#d9b36c;--onpri:#13171d;--acc:#d9b36c;--tbh:#212833}}
+:root[data-theme="dark"]{--bg:#13171d;--card:#1c222b;--ink:#e9edf2;--mut:#93a0b0;--line:#2b333e;--pri:#d9b36c;--onpri:#13171d;--acc:#d9b36c;--tbh:#212833}
+header{border-bottom:2px solid var(--mc,var(--line))}
+nav button.on,#sub button.on{border-color:var(--mc,var(--acc))}
+th,.tw th:first-child{background:var(--tbh)}th{font-weight:600}
+.ft td{background:rgb(217 179 108/.13)}
+.grid>.card{box-shadow:inset 0 3px 0 var(--mc,var(--acc)),0 1px 2px rgb(0 0 0/.04),0 6px 18px -10px rgb(0 0 0/.14)}
+.b.g{box-shadow:inset 0 0 0 1px rgb(29 138 75/.25)}.b.r{box-shadow:inset 0 0 0 1px rgb(192 57 43/.25)}
