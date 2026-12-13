@@ -1,4 +1,4 @@
-// Requests: Management raise (text + optional photo), super admin sets status. Server side: src/routes/requests.js
+// Requests: Management raise (text + optional photo and PDF), super admin sets status. Server side: src/routes/requests.js
 (()=>{if(document.getElementById('rq-css'))return;const s=document.createElement('style');s.id='rq-css';s.textContent=`
 :root{--y:#a87400;--yt:rgba(224,176,40,.2)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--y:#e0b04a}}
@@ -24,23 +24,27 @@
 const RQS=[['pending','Pending','p'],['ongoing','Ongoing','o'],['completed','Completed','c']];
 const rqD=d=>d?fd(d)+' '+d.slice(0,4):'';
 const rqRow=r=>{const s=RQS.find(x=>x[0]==r.status);
- return `<tr><td class="rq-n">#${r.id}</td><td class="rq-tx">${r.text}<br><small>${(usr(r.u)||{name:r.u}).name}</small></td><td>${rqD(r.at)}${r.done_at?`<br><small>Done ${rqD(r.done_at)}</small>`:''}</td><td>${r.ph?`<button class="btn s" onclick="rqPhoto(${r.id})">View photo</button>`:'<small>No photo</small>'}</td><td>${S.u.sa?`<select class="rq-sel ${s[2]}" onchange="rqSet(${r.id},this.value)">${RQS.map(([k,l])=>`<option value="${k}" ${k==r.status?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="rq-s ${s[2]}">${s[1]}</span>`}<button class="btn s" style="margin-left:6px" onclick="rqDel(${r.id})">Delete</button></td></tr>`};
+ return `<tr><td class="rq-n">#${r.id}</td><td class="rq-tx">${r.text}<br><small>${(usr(r.u)||{name:r.u}).name}</small></td><td>${rqD(r.at)}${r.done_at?`<br><small>Done ${rqD(r.done_at)}</small>`:''}</td><td>${r.ph||r.pf?`${r.ph?`<button class="btn s" style="margin:0 6px 6px 0" onclick="rqPhoto(${r.id})">View photo</button>`:''}${r.pf?`<button class="btn s" style="margin:0 6px 6px 0" onclick="rqPdf(${r.id})" title="${lgEsc(r.pn||'')}">Open PDF</button>`:''}`:'<small>None</small>'}</td><td>${S.u.sa?`<select class="rq-sel ${s[2]}" onchange="rqSet(${r.id},this.value)">${RQS.map(([k,l])=>`<option value="${k}" ${k==r.status?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="rq-s ${s[2]}">${s[1]}</span>`}<button class="btn s" style="margin-left:6px" onclick="rqDel(${r.id})">Delete</button></td></tr>`};
 async function loadRq(){try{const j=await api('/api/requests'),el=$('#rqx');if(!el)return;const n=k=>j.list.filter(r=>r.status==k).length,f=S.rqf,L=f?j.list.filter(r=>r.status==f):j.list;
- el.innerHTML=`<div style="margin:0 0 10px">${RQS.map(([k,l,c])=>`<button class="rq-s ${c}" style="margin:0 6px 6px 0;min-height:36px;padding:6px 14px;border:0;cursor:pointer;${f&&f!=k?'opacity:.45':''}${f==k?';outline:2px solid currentColor':''}" onclick="S.rqf=S.rqf=='${k}'?'':'${k}';loadRq()">${l} ${n(k)}</button>`).join('')}</div><div class="card" style="padding:0"><table class="rq-t"><tr class="hd"><th>Ticket</th><th>Request</th><th>Date</th><th>Photo</th><th>Status</th></tr>${L.map(rqRow).join('')||'<tr><td colspan="5">No requests</td></tr>'}</table></div>`;rqPrev()}catch(e){toast(e.message)}}
+ el.innerHTML=`<div style="margin:0 0 10px">${RQS.map(([k,l,c])=>`<button class="rq-s ${c}" style="margin:0 6px 6px 0;min-height:36px;padding:6px 14px;border:0;cursor:pointer;${f&&f!=k?'opacity:.45':''}${f==k?';outline:2px solid currentColor':''}" onclick="S.rqf=S.rqf=='${k}'?'':'${k}';loadRq()">${l} ${n(k)}</button>`).join('')}</div><div class="card" style="padding:0"><table class="rq-t"><tr class="hd"><th>Ticket</th><th>Request</th><th>Date</th><th>Attachments</th><th>Status</th></tr>${L.map(rqRow).join('')||'<tr><td colspan="5">No requests</td></tr>'}</table></div>`;rqPrev()}catch(e){toast(e.message)}}
 V.req=()=>{const sa=!!S.u.sa;S.rqp=S.rqp||'';
  return `<h1>Requests</h1>
  ${sa?'':`<div class="card"><label style="margin-top:0">What should change or be added?</label><textarea id="rqt" rows="3" placeholder="Describe the change"></textarea>
- <div class="rq-ph"><button class="btn s" onclick="$('#rqc').click()">Take photo</button><button class="btn s" onclick="$('#rqg').click()">From gallery</button></div>
- <input id="rqc" type="file" accept="image/*" capture="environment" hidden onchange="rqPick(this)"><input id="rqg" type="file" accept="image/*" hidden onchange="rqPick(this)">
+ <div class="rq-ph"><button class="btn s" onclick="$('#rqc').click()">Take photo</button><button class="btn s" onclick="$('#rqg').click()">From gallery</button><button class="btn s" onclick="$('#rqf').click()">Attach PDF</button></div>
+ <input id="rqc" type="file" accept="image/*" capture="environment" hidden onchange="rqPick(this)"><input id="rqg" type="file" accept="image/*" hidden onchange="rqPick(this)"><input id="rqf" type="file" accept="application/pdf,.pdf" hidden onchange="rqPdfPick(this)">
  <div id="rqpv"></div><button class="btn w" onclick="rqAdd()">Add request</button></div>`}
  <div id="rqx" style="margin-top:12px">Loading...</div>`};
-function rqPrev(){const el=$('#rqpv');if(el)el.innerHTML=S.rqp?`<div class="rq-pv"><img src="${S.rqp}" alt=""><button class="btn s" onclick="S.rqp='';rqPrev()">Remove photo</button></div>`:''}
+function rqPrev(){const el=$('#rqpv');if(el)el.innerHTML=(S.rqp?`<div class="rq-pv"><img src="${S.rqp}" alt=""><button class="btn s" onclick="S.rqp='';rqPrev()">Remove photo</button></div>`:'')+(S.rqd?`<div class="rq-pv"><b style="overflow-wrap:anywhere">PDF: ${lgEsc(S.rqd.name)}</b><button class="btn s" onclick="S.rqd=null;rqPrev()">Remove PDF</button></div>`:'')}
+// PDF: read as a data URL, up to 2 MB (the server checks again).
+function rqPdfPick(i){const f=i.files[0];i.value='';if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!='application/pdf')return toast('Choose a PDF file');if(f.size>2*1024*1024)return toast('PDF must be 2 MB or smaller');
+ const r=new FileReader();r.onload=()=>{S.rqd={name:f.name,data:String(r.result).replace(/^data:[^;]*;/,'data:application/pdf;')};rqPrev()};r.onerror=()=>toast('Could not read that PDF');r.readAsDataURL(f)}
+function rqPdf(id){run(async()=>{const j=await api('/api/requests/pdf?id='+id),b=atob(j.pdf.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);dl(j.name,new Blob([a],{type:'application/pdf'}))})}
 function rqShrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};
  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 function rqPick(i){const f=i.files[0];i.value='';if(!f)return;rqShrink(f).then(d=>{S.rqp=d;rqPrev()}).catch(()=>toast('Could not read that photo'))}
 function rqAdd(){const t=$('#rqt').value.trim();if(!t)return toast('Write the request');if(S.rqb)return;S.rqb=1;
- run(async()=>{try{await api('/api/requests',{text:t,photo:S.rqp||''});$('#rqt').value='';S.rqp='';toast('Request added');loadRq()}finally{S.rqb=0}})}
+ run(async()=>{try{await api('/api/requests',{text:t,photo:S.rqp||'',pdf:S.rqd?S.rqd.data:'',pdfName:S.rqd?S.rqd.name:''});$('#rqt').value='';S.rqp='';S.rqd=null;toast('Request added');loadRq()}finally{S.rqb=0}})}
 function rqDel(id){ask('Delete request #'+id+'?',()=>run(async()=>{try{await api('/api/requests/delete',{id});toast('Request deleted')}finally{loadRq()}}),'Delete')}
 function rqSet(id,v){run(async()=>{try{await api('/api/requests/status',{id,status:v})}finally{loadRq()}})}
 // Custom notification (Admin/Management): pick people, write title + message. Server: /api/notify in src/routes/push.js

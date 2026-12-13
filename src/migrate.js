@@ -97,6 +97,8 @@ if(!cols('disp_bal').includes('cust'))ex('ALTER TABLE disp_bal ADD COLUMN cust T
 // Foundry Production: furnace entry (one row per date + furnace, casts as JSON) and log stock addition (one row per date, 8" and 5" rows as JSON).
 db.exec(`CREATE TABLE IF NOT EXISTS found_entries(date TEXT NOT NULL,furnace TEXT NOT NULL,cols TEXT NOT NULL,pa INTEGER NOT NULL DEFAULT 0,pb INTEGER NOT NULL DEFAULT 0,entered_by TEXT,entered_at TEXT,PRIMARY KEY(date,furnace));
 CREATE TABLE IF NOT EXISTS found_stock(date TEXT PRIMARY KEY,rows TEXT NOT NULL,entered_by TEXT,entered_at TEXT)`);
+// Requests: optional PDF attachment (data URL) and its file name.
+if(!cols('requests').includes('pdf'))ex('ALTER TABLE requests ADD COLUMN pdf TEXT');if(!cols('requests').includes('pdf_name'))ex('ALTER TABLE requests ADD COLUMN pdf_name TEXT');
 
 }
 module.exports=migrate;
