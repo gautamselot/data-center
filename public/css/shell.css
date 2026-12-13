@@ -58,9 +58,9 @@ nav button{transition:color .15s ease,border-color .15s ease}
 /* Department colour on the main navbar tab only (--mc is set in draw()). */
 #nav button.on{border-color:var(--mc,var(--acc))}
 /* Buttons: a soft warm gradient that follows the theme (cards in light, graphite in dark); main buttons get a faint gold edge. Danger stays red. */
-:root{--bt1:#fffdf8;--bt2:#f3ecdb;--btb:#ddcfa9;--btx:#2b2414;--bs1:#fff;--bs2:#f7f5f0;--bsb:var(--line)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bt1:#3a3428;--bt2:#2c2820;--btb:#5c5035;--btx:#f1e6cc;--bs1:#272a30;--bs2:#212429;--bsb:var(--line)}}
-:root[data-theme="dark"]{--bt1:#3a3428;--bt2:#2c2820;--btb:#5c5035;--btx:#f1e6cc;--bs1:#272a30;--bs2:#212429;--bsb:var(--line)}
+:root{--bt1:#fffcf2;--bt2:#fbecc2;--btb:#ecd28e;--btx:#3a2a08;--bs1:#fff;--bs2:#f7f5f0;--bsb:var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bt1:#f3d79c;--bt2:#ddb56a;--btb:#e8c785;--btx:#1d1608;--bs1:#30343b;--bs2:#2a2d33;--bsb:var(--line)}}
+:root[data-theme="dark"]{--bt1:#f3d79c;--bt2:#ddb56a;--btb:#e8c785;--btx:#1d1608;--bs1:#30343b;--bs2:#2a2d33;--bsb:var(--line)}
 .btn,.lg-btn{background-color:var(--bt2);background-image:linear-gradient(180deg,var(--bt1),var(--bt2));color:var(--btx);border:1px solid var(--btb);text-shadow:none;box-shadow:0 1px 2px rgb(0 0 0/.08)}
 .btn.s{background-color:var(--bs2);background-image:linear-gradient(180deg,var(--bs1),var(--bs2));color:var(--ink);border-color:var(--bsb);box-shadow:0 1px 1px rgb(0 0 0/.05)}
 .btn:active,.lg-btn:active{background-image:linear-gradient(180deg,var(--bt2),var(--bt1));box-shadow:inset 0 1px 2px rgb(0 0 0/.12)}
