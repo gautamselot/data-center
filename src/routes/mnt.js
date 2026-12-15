@@ -8,4 +8,4 @@ route('POST','/api/mnt/done','any',(u,b)=>{const d=String(b.date||''),p=String(b
  ex('INSERT INTO mnt_done VALUES(?,?,?,?,?)',d,p,u.id,now(),note);audit(u.id,`MNT completed breakdown ${d} ${p}${note?': '+note:''}`);
  // Tell the rest of the MNT team for this press and the management logins; same tag as the breakdown alert, so it replaces it on the phone.
  const ids=q('SELECT * FROM users WHERE active=1').filter(y=>y.id!=u.id&&(has(y,'mnt',p,'view')||(y.role=='admin'&&can(y,'press')))).map(y=>y.id);
- notify(ids,{title:`Completed: ${p} ${x.loc} breakdown`.replace(/\s+/g,' '),body:`${d} · by ${u.name}${note?' · '+note:''}`.slice(0,200),url:'/',tag:`b-${d}-${p}`});return{ok:1}});
+ notify(ids,{title:`Completed: ${p} ${x.loc} breakdown`.replace(/\s+/g,' '),body:`${d} · by ${u.ini||u.name}${note?' · '+note:''}`.slice(0,200),url:'/',tag:`b-${d}-${p}`});return{ok:1}});
