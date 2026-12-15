@@ -160,3 +160,8 @@ The migration includes compatibility checks/additions for:
 - `users.remark`
 
 This is the migration logic present in the ZIP, not a full chronological changelog.
+
+## Imports attachments
+- `imp_files(id, imp_id, kind 'photo'|'video', name (original, display only), mime, size, path (relative to MEDIA_DIR), thumb (relative path or NULL), by, at)`, index on `imp_id`. File bytes are on disk in `MEDIA_DIR/imp/<YYYY>/<imp_id>/<id>.<ext>`, never in the database.
+- `imp_uploads(uid, by, imp_id, name, mime, size, at)`: uploads in progress (`media/tmp/<uid>.part`). Rows and parts older than 24 h are removed at start and every 6 h.
+- Index `imp_entries_date` on `imp_entries(date)`.

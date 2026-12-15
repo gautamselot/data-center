@@ -70,3 +70,10 @@ flowchart TB
 - Test restore on a non-production copy.
 - Keep only one live writer process per SQLite database.
 - Restrict public exposure behind HTTPS and network access controls.
+
+## Imports media
+- Photos/videos are in `DATA_DIR/media` (not inside the database, so not in database backups). `tools/copy-backups.bat` copies `data\media` to `%DEST%\media` with `/E /XO`, skipping `tmp`, never `/MIR`.
+- Backup and purge shows media file count, size and free disk space. Start-up logs a warning under 10 GB free; uploads are refused if they would leave under 5 GB.
+- Restoring a database backup does not roll back media files (deleted files then show "File missing").
+- Purges do not touch `imp_entries`, so they leave media alone.
+- Caddy: no body limit by default; if `request_body max_size` is set keep it ≥ 200MB (`/api/restore` takes up to 150 MB).

@@ -107,5 +107,9 @@ if(!q1("SELECT 1 x FROM kv WHERE k='imp_mgt'")){q("SELECT id,mods FROM users WHE
  ex("INSERT INTO user_perm VALUES(?,'imp','*','view,create,edit,auth,reject,report,master') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms=excluded.perms",u.id)});ex("INSERT INTO kv VALUES('imp_mgt','1')")}
 if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET phone=NULL WHERE id='shrenik.katariya' OR upper(name)='SK'");ex("UPDATE disp_execs SET phone='' WHERE upper(trim(name))='SK' OR lower(name) LIKE 'shrenik%'");ex("INSERT INTO kv VALUES('sk_phone_cleared','1')")}
 
+// Imports attachments: file bytes live on disk (MEDIA_DIR), only their details here. imp_uploads = resumable uploads in progress.
+db.exec(`CREATE TABLE IF NOT EXISTS imp_files(id INTEGER PRIMARY KEY AUTOINCREMENT,imp_id INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN('photo','video')),name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,path TEXT NOT NULL,thumb TEXT,by TEXT NOT NULL,at TEXT NOT NULL)`);
+db.exec('CREATE INDEX IF NOT EXISTS imp_files_imp ON imp_files(imp_id)');db.exec('CREATE INDEX IF NOT EXISTS imp_entries_date ON imp_entries(date)');
+db.exec(`CREATE TABLE IF NOT EXISTS imp_uploads(uid TEXT PRIMARY KEY,by TEXT NOT NULL,imp_id INTEGER NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,at INTEGER NOT NULL)`);
 }
 module.exports=migrate;

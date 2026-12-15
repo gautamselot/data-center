@@ -5,9 +5,12 @@ const fs=require('fs'),path=require('path');
 const {q1}=require('./db');const {PRESSES}=require('./config');
 const R={},PUBLIC=path.join(__dirname,'..','public'),MC_OK=new Set(['/api/password','/api/me','/api/logout']);
 const route=(m,p,role,fn)=>R[m+' '+p]={role,fn};
+// Raw routes (file upload pieces, file streaming): signed in only, the handler reads req and writes res itself; never buffered here.
+const RAW={},rawRoute=(m,p,fn)=>RAW[m+' '+p]=fn;
+const who=req=>{const ck=(req.headers.cookie||'').match(/dc_session=([a-f0-9]+)/);return ck?q1('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',ck[1],Date.now()):null};
 // Security headers on every response. script-src needs 'unsafe-inline' only because the screens use inline onclick handlers.
 const SEC={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Strict-Transport-Security':'max-age=31536000',
- 'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"};
+ 'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"};
 // Defence in depth against stored XSS: "<" in any text a user sends is stored as a full-width "＜" (passwords are left alone).
 const clean=(v,k)=>typeof v=='string'?(k=='pw'?v:v.replace(/</g,'\uFF1C')):Array.isArray(v)?v.map(x=>clean(x)):v&&typeof v=='object'?Object.fromEntries(Object.entries(v).map(([k2,x])=>[k2,clean(x,k2)])):v;
 const send=(res,c,o,h={})=>{res.writeHead(c,{'Content-Type':'application/json','Cache-Control':'no-store',...SEC,...h});res.end(JSON.stringify(o))};
@@ -24,6 +27,9 @@ function serveStatic(req,res,url){
  const st=fs.statSync(file),tag='"'+st.size.toString(36)+'-'+Math.round(st.mtimeMs).toString(36)+'"';if(String(req.headers['if-none-match']||'').replace(/^W\//,'')==tag){res.writeHead(304,{ETag:tag,'Cache-Control':'no-cache',...SEC});res.end();return true}
  res.writeHead(200,{'Content-Type':MIME[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache',ETag:tag,...SEC});res.end(fs.readFileSync(file));return true}
 function handle(req,res){const url=req.url.split('?')[0];
+ const rw=RAW[req.method+' '+url];
+ if(rw){try{const u=who(req);if(!u)return send(res,401,{error:'Please sign in'});return rw(u,req,res,new URLSearchParams(req.url.split('?')[1]||''))}
+  catch(e){req.resume();if(e.c)return send(res,e.c,{error:e.m});console.error(new Date().toISOString(),req.method,url,e.stack||e);return send(res,400,{error:'Server error'})}}
  const rt=R[req.method+' '+url];
  if(!rt){if(req.method=='GET'&&serveStatic(req,res,url))return;return send(res,404,{error:'Not found'})}
  // Cross-site forms and text/plain fetches cannot send JSON, so this also blocks CSRF.
@@ -39,4 +45,4 @@ function handle(req,res){const url=req.url.split('?')[0];
   if(out.file){res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+out.fileName+'"','Cache-Control':'no-store',...SEC});return res.end(fs.readFileSync(out.file))}
   send(res,200,r,out.cookie?{'Set-Cookie':out.cookie+(req.headers['x-forwarded-proto']=='https'?'; Secure':'')}:{})}
   catch(e){if(e.c)return send(res,e.c,{error:e.m});const m=String(e.message||e);console.error(new Date().toISOString(),req.method,url,e.stack||m);send(res,400,{error:/CHECK constraint/.test(m)?'Rejected by the database rules':'Server error'})}})}
-module.exports={route,handle};
+module.exports={route,rawRoute,send,SEC,handle};
