@@ -102,6 +102,9 @@ if(!cols('requests').includes('pdf'))ex('ALTER TABLE requests ADD COLUMN pdf TEX
 // Once: remove SK's mobile number (user account and marketing executive). Re-entering it later is kept.
 // Imports module: one row per imported consignment received.
 db.exec(`CREATE TABLE IF NOT EXISTS imp_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,loc TEXT NOT NULL,supplier TEXT NOT NULL,material TEXT NOT NULL,qty REAL NOT NULL CHECK(qty>=0),unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','MT','pcs')),inv TEXT,bl TEXT,remark TEXT,entered_by TEXT NOT NULL,entered_at TEXT)`);
+// Once: every active Management login (role admin) gets the Imports module with full permissions.
+if(!q1("SELECT 1 x FROM kv WHERE k='imp_mgt'")){q("SELECT id,mods FROM users WHERE role='admin' AND active=1").forEach(u=>{if(u.mods!=null&&!String(u.mods).split(',').includes('imp'))ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(Boolean).concat('imp').join(','),u.id);
+ ex("INSERT INTO user_perm VALUES(?,'imp','*','view,create,edit,auth,reject,report,master') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms=excluded.perms",u.id)});ex("INSERT INTO kv VALUES('imp_mgt','1')")}
 if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET phone=NULL WHERE id='shrenik.katariya' OR upper(name)='SK'");ex("UPDATE disp_execs SET phone='' WHERE upper(trim(name))='SK' OR lower(name) LIKE 'shrenik%'");ex("INSERT INTO kv VALUES('sk_phone_cleared','1')")}
 
 }
