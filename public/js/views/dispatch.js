@@ -143,7 +143,7 @@ const dCatV=()=>{const p=dS(),okc=[...DC,'BAL'].filter(c=>hasP('disp',c,'report'
  ex=dGrp(es,xo).sort((a,b)=>dKg(b[1])-dKg(a[1])).map(([x,g])=>dTr(lgEsc(x),xc(x),new Set(g.map(r=>r.cust)).size,g.length,dV(dSum(g,r=>r.bundles)),dV(dKg(g)),dV(dPc(g)))).join('');
  return dCtl(1)+dMain()+dTb('Customer-wise',p.rc+' · '+mlab(p.mo),['Customer','Executive','Dispatches','Bundles','Qty (kg)','Qty (pcs)','Net WB (kg)'],cu)+dTb('Executive-wise',p.rc+' · '+mlab(p.mo),['Executive','Contact','Customers','Dispatches','Bundles','Qty (kg)','Qty (pcs)'],ex)};
 // ---- dashboard: chosen date + month to date, counted entries only, categories the user may report on.
-const dFk=x=>Math.round(x).toLocaleString('en-IN')+' kg',dLn=(l,v)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line)"><small>${l}</small><b>${v}</b></div>`;
+const dFk=x=>(x/1000).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' ton',dLn=(l,v)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line)"><small>${l}</small><b>${v}</b></div>`;
 function dDd(v){dS().dd=v||YD;dLoad()}
 const dDash=()=>{const p=dS(),d=p.dd,m=dCm(),cs=[...DC,'BAL'].filter(c=>hasP('disp',c,'report')),E=m.ents.filter(r=>cs.includes(r.cat)),B=cs.includes('BAL')?m.bal:[],on=a=>a.filter(r=>r.date==d),
  wt=(e,b)=>dKg(e)+dSum(b,dBw),de=on(E),db=on(B);
