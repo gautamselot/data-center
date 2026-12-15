@@ -100,6 +100,8 @@ CREATE TABLE IF NOT EXISTS found_stock(date TEXT PRIMARY KEY,rows TEXT NOT NULL,
 // Requests: optional PDF attachment (data URL) and its file name.
 if(!cols('requests').includes('pdf'))ex('ALTER TABLE requests ADD COLUMN pdf TEXT');if(!cols('requests').includes('pdf_name'))ex('ALTER TABLE requests ADD COLUMN pdf_name TEXT');
 // Once: remove SK's mobile number (user account and marketing executive). Re-entering it later is kept.
+// Imports module: one row per imported consignment received.
+db.exec(`CREATE TABLE IF NOT EXISTS imp_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,loc TEXT NOT NULL,supplier TEXT NOT NULL,material TEXT NOT NULL,qty REAL NOT NULL CHECK(qty>=0),unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','MT','pcs')),inv TEXT,bl TEXT,remark TEXT,entered_by TEXT NOT NULL,entered_at TEXT)`);
 if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET phone=NULL WHERE id='shrenik.katariya' OR upper(name)='SK'");ex("UPDATE disp_execs SET phone='' WHERE upper(trim(name))='SK' OR lower(name) LIKE 'shrenik%'");ex("INSERT INTO kv VALUES('sk_phone_cleared','1')")}
 
 }

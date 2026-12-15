@@ -6,6 +6,7 @@ const MODS=[['press','Press Production',1,'#2f6fb5',IC('<path d="M4 21h16M7 21V9
  ['house','Housing Correction',1,'#c0601d',IC('<path d="M3 21V9l6 4V9l6 4V4h4v17z"/>')],
  ['mach','Machine Shop',0,'#6b5fc4',IC('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')],
  ['found','Foundry Production',1,'#c4452a',IC('<path d="M5 8h14l-2 11H7zM9 8V5M15 8V5M8 13h8"/>')],
+ ['imp','Imports',1,'#3a7ca5',IC('<path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/>')],
  ['qc','Quality Clearance',0,'#2e9461',IC('<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/>')]];
 const RL=u=>u.sa?'Admin':u.role=='admin'?'MGT':u.role=='operator'?(u.sup?'Supervisor':'Operator'):isMnt(u)?'MNT HOD':u.asst?'Asst HOD':'HOD';
 // MNT-only accounts (module list = just mnt) see nothing but the MNT breakdown screen.
@@ -17,7 +18,8 @@ const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'
  const hs=[],hv=resP('house',['*',...W.map(w=>w.id)],'view','auth').length;if(hv&&u.role!='operator')hs.push(['hdash','Dashboard']);W.forEach(w=>hs.push(['hw'+w.id,w.name]));if(!W.length)hs.push(['hw0','Workplaces']);if(hv&&u.role=='operator')hs.push(['oauth','Authorize']);
  const dsp=[],dr=resP('disp',DCX,'report').length;if(dr)dsp.push(['ddash','Dashboard']);if(resP('disp',[...DCX,'Transfers'],'create').length||hasP('disp','Transfers','view'))dsp.push(['dentry','Entry']);if(dr==DCX.length)dsp.push(['drep','Cumulative report']);if(dr)dsp.push(['dcat','Category report']);if(hasP('disp','*','master'))dsp.push(['dmst','Master data']);
  const fr=resP('found',['*'],'view','report').length,fd=fr?[['fdash','Dashboard']]:[];if(resP('found',['*'],'view','create').length)fd.push(['fentry','Foundry entry'],['flog','Log stock add']);if(fr)fd.push(['frep','Foundry report'],['flrep','Log stock report']);
- const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k)&&(k!='found'||fd.length>0);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:k=='found'?fd:[]}});
+ const im=[];if(hasP('imp','*','create'))im.push(['ientry','Entry']);if(resP('imp',['*'],'view','report').length)im.push(['irep','Report']);
+ const mo=isMnt(u),g=MODS.map(([k,l,live])=>{const on=!!live&&has(k)&&(k!='found'||fd.length>0)&&(k!='imp'||im.length>0);return{k,l,live,on,vis:(u.role!='operator'&&!mo)||on,subs:k=='press'?press:k=='house'?hs:k=='disp'?dsp:k=='found'?fd:k=='imp'?im:[]}});
  const x=(k,l,subs,show)=>{if(show)g.push({k,l,live:1,on:true,vis:true,subs})};
  
  x('users','User Management',u.sa?[['team','Accounts'],['rules','Approval rules'],['ops','Operators'],['roster','Operator details'],...(has('mnt')?[['mbd','MNT']]:[])]:[['ops','Operators'],['roster','Operator details']],u.sa||(u.role=='hod'&&mg&&has('house')));
