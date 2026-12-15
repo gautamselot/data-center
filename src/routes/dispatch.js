@@ -15,7 +15,9 @@ const ct=v=>{v=String(v||'');if(v&&![...CATS,'BAL'].includes(v))bad('Invalid cat
 const nt=(u,title,body)=>notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'disp')).map(x=>x.id),{title,body:`${body} · by ${u.name}`.slice(0,200),url:'/',tag:'d'+Date.now()});
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
- return{cust:q('SELECT abbr,exec,cat FROM disp_customers ORDER BY abbr COLLATE NOCASE'),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
+ // Customers: only those of the categories the user has; all of them with every category or Transfers (transfers use any customer).
+ const A=[...CATS,'BAL','Transfers'].filter(c=>cv(u,c)||cc(u,c)),all=A.includes('Transfers')||[...CATS,'BAL'].every(c=>A.includes(c));
+ return{cust:q('SELECT abbr,exec,cat FROM disp_customers ORDER BY abbr COLLATE NOCASE').filter(x=>all||A.includes(x.cat)),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
   ents:q('SELECT id,date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
   bal:q('SELECT id,date,loc,cust,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id)),
   trf:q("SELECT id,date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,'Transfers' cat,entered_by who,status st,lvl,appr,rej FROM disp_transfers WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000",f,t).filter(r=>cv(u,'Transfers')||(cc(u,'Transfers')&&r.who==u.id)),

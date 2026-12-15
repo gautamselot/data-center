@@ -99,6 +99,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS found_entries(date TEXT NOT NULL,furnace TEX
 CREATE TABLE IF NOT EXISTS found_stock(date TEXT PRIMARY KEY,rows TEXT NOT NULL,entered_by TEXT,entered_at TEXT)`);
 // Requests: optional PDF attachment (data URL) and its file name.
 if(!cols('requests').includes('pdf'))ex('ALTER TABLE requests ADD COLUMN pdf TEXT');if(!cols('requests').includes('pdf_name'))ex('ALTER TABLE requests ADD COLUMN pdf_name TEXT');
+// Once: remove SK's mobile number (user account and marketing executive). Re-entering it later is kept.
+if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET phone=NULL WHERE id='shrenik.katariya' OR upper(name)='SK'");ex("UPDATE disp_execs SET phone='' WHERE upper(trim(name))='SK' OR lower(name) LIKE 'shrenik%'");ex("INSERT INTO kv VALUES('sk_phone_cleared','1')")}
 
 }
 module.exports=migrate;
