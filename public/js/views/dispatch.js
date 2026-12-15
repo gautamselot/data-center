@@ -1,13 +1,13 @@
 // Daily Dispatches: Entry (Industrial/Formwork/Commercial + BAL), Cumulative report, Category report, Master data. Server side: src/routes/dispatch.js
 const DC=['Industrial','Formwork','Commercial'],DL=['Bhalwani','Supa'];
-const dS=()=>S.dp=S.dp||{date:TD,loc:'',tf:'',tt:'',section:'',pack:'Bundles',pcs:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
+const dS=()=>S.dp=S.dp||{date:TD,lf:'',lt:'',loc:'',tf:'',tt:'',section:'',pack:'Bundles',pcs:'',cat:'Industrial',unit:'kg',id:0,cust:'',exec:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false,rc:'Industrial',mo:TD.slice(0,7),m:{cust:[],items:[],execs:[],ents:[],bal:[]}};
 const dShell=(t,s)=>()=>`<h1>${t}</h1>${s?`<p class="sub">${s}</p>`:""}<div id="dex">Loading...</div>`;
 V.ddash=dShell('Dashboard - Daily Dispatches','');
 V.dentry=dShell('Daily dispatches','');
 V.drep=dShell('Cumulative report','');
 V.dcat=dShell('Category report','');
 V.dmst=dShell('Master data','');
-async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.date,p.date];
+async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.lf||p.date,p.lt||p.date];
  try{p.m=await api(`/api/disp/data?from=${r[0]}&to=${r[1]}`);dPaint()}catch(e){toast(e.message)}}
 function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
@@ -24,7 +24,9 @@ function dCq(v){v=v.trim().toLowerCase();const b=$('#dcl');if(!b)return;dCM=dCL.
 function dCust(v){const p=dS(),c=p.m.cust.find(x=>x.abbr==v);p.cust=v;p.exec=(c&&c.exec)||'';if(p.cat!='Transfers'&&c&&c.cat&&hasP('disp',c.cat,'create')){if(p.cat!=c.cat){p.unit='kg';p.lines=[]}p.cat=c.cat}dPaint()}
 // Outward / Transfer switch at the top of the entry screen.
 function dMode(t){const p=dS(),oc=[...DC,'BAL'].filter(c=>hasP('disp',c,'create')),c=p.m.cust.find(x=>x.abbr==p.cust);Object.assign(p,{id:0,eids:[],unit:'kg'});p.cat=t=='trf'?'Transfers':c&&c.cat&&oc.includes(c.cat)?c.cat:oc[0];if(t=='trf'){p.cust=''}dPaint()}
-function dDate(v){dS().date=v||TD;dLoad()}
+function dDate(v){Object.assign(dS(),{date:v||TD,lf:'',lt:''});dLoad()}
+// List date range under the entry form (empty = follow the entry date).
+function dLr(k,v){const p=dS();if(!v)return;p[k]=v;p.lf=p.lf||p.date;p.lt=p.lt||p.date;if(p.lf>p.lt)k=='lf'?p.lt=v:p.lf=v;dLoad()}
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
 function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
 function dRc(v){dS().rc=v;dPaint()}
@@ -74,24 +76,25 @@ function dTot(){const p=dS(),a=$('#dtp'),b=$('#dtw');if(a)a.textContent=dSum(p.l
 function dLine(i,k,v){const l=dS().lines[i];l[k]=v;if(k=='wt')l.auto=false;if(k=='pcs'&&l.auto&&l.uw){l.wt=R2((+v||0)*l.uw)||'';const e=$('#dlw'+i);if(e)e.value=l.wt}dTot()}
 // Edit/Delete: own entries until authorized; Edit permission = anyone's, also after authorization.
 const dList=()=>{const p=dS(),m=p.m,mine=r=>{const e=hasP('disp',r.cat||'BAL','edit');return e||(r.who==S.u.id&&r.st!='authorized')},ini=id=>{const x=usr(id);return x?x.ini:id},cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||''])),
- bg=dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>g),
+ bg=dGrp(m.bal,r=>r.doc?r.date+'|d|'+r.doc:'i|'+r.id).map(([,g])=>g),
  rows=[...m.ents.map(r=>({k:'e',r,lc:r.loc||'-',ok:mine(r),ap:apBadge('disp',r)+apBtns('disp',r.cat,'e:'+r.id,{...r,owner:r.who}),cat:r.cat,nm:lgEsc(r.cust),ex:lgEsc(r.exec||cm[r.cust]||''),b:r.bundles,q:r.qty+' '+r.unit,n:r.gross||r.tare?r.net+' kg':'-',doc:''})),
  ...(m.trf||[]).map(r=>({k:'t',r,lc:r.from_loc+' → '+r.to_loc,ok:mine(r),ap:apBadge('disp',r)+apBtns('disp','Transfers','t:'+r.id,{...r,owner:r.who}),cat:'Transfers',nm:lgEsc(r.cust)+(r.unit=='pcs'?`<br><small>Section ${lgEsc(r.section||'-')} · ${r.pack||''}</small>`:''),ex:'',b:r.unit=='kg'?r.bundles:'-',q:r.unit=='pcs'?r.pcs+' pcs'+(r.wt?' · '+r.wt+' kg':''):r.wt+' kg',n:'-',doc:''})),
  ...bg.map(g=>{const tp=dSum(g,x=>x.pcs),tw=R2(dSum(g,x=>x.wt));return{k:'b',r:g[0],lc:g[0].loc||'-',ok:g.every(mine),ap:apBadge('disp',g[0])+apBtns('disp','BAL','b:'+g.map(x=>x.id).join(','),{...g[0],owner:g[0].who}),cat:'BAL',nm:(g[0].cust?`<b>${lgEsc(g[0].cust)}</b><br>`:'')+g.map(x=>`${lgEsc(x.item)} × ${x.pcs}${x.wt?' · '+R2(x.wt)+' kg':''}`).join('<br>'),ex:'',b:'-',q:tp+' pcs'+(tw?' · '+tw+' kg':''),n:'-',doc:lgEsc(g[0].doc||'')}})];
- return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Dispatches on ${fd(p.date)}</h2>${rows.length?'<button class="btn s" onclick="dDayXl()">Excel (print ready)</button>':''}</div><div class="tw ot"><table class="ot"><tr><th>Location</th><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr><td>${x.lc}</td><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="11">No dispatches yet</td></tr>'}</table></div>`};
+ const lf=p.lf||p.date,lt=p.lt||p.date,mu=lf!=lt,di='style="width:auto;margin:0"';if(mu)rows.sort((a,b)=>b.r.date.localeCompare(a.r.date));
+ return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>${mu?'Dispatches '+fd(lf)+' to '+fd(lt):'Dispatches on '+fd(lf)}</h2><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" ${di} value="${lf}" max="${TD}" aria-label="From date" onchange="dLr('lf',this.value)"><span>to</span><input type="date" ${di} value="${lt}" max="${TD}" aria-label="To date" onchange="dLr('lt',this.value)">${rows.length?'<button class="btn s" onclick="dDayXl()">Excel (print ready)</button>':''}</div></div><div class="tw ot"><table class="ot"><tr>${mu?'<th>Date</th>':''}<th>Location</th><th>Category</th><th>Customer / Items</th><th>Executive</th><th>Bundles</th><th>Quantity</th><th>Net (WB)</th><th>Doc no</th><th>By</th><th>Status</th><th></th></tr>${rows.map(x=>`<tr>${mu?'<td>'+fd(x.r.date)+'</td>':''}<td>${x.lc}</td><td>${x.cat}</td><td>${x.nm}</td><td>${x.ex||'-'}</td><td>${x.b}</td><td><b>${x.q}</b></td><td>${x.n}</td><td>${x.doc}</td><td><small>${ini(x.r.who)}</small></td><td>${x.ap}</td><td>${x.ok?`<button class="btn s" onclick="dEdit('${x.k}',${x.r.id})">Edit</button> <button class="btn s" onclick="dDel('${x.k}',${x.r.id})">Delete</button>`:''}</td></tr>`).join('')||'<tr><td colspan="12">No dispatches yet</td></tr>'}</table></div>`};
 // Day's dispatches to Excel, set up to print: A4 landscape, fit to one page wide, header row repeated, borders. Totals leave out transfers.
 async function dDayXl(){const p=dS(),m=p.m,X=await xlLib();if(!X)return toast('Excel library did not load. Try again.');const ini=id=>(usr(id)||{}).ini||id,cm=Object.fromEntries(m.cust.map(x=>[x.abbr,x.exec||'']));
- const R=[...m.ents.map(r=>[r.loc||'',r.cat,r.cust,'',r.exec||cm[r.cust]||'',r.bundles||null,r.unit=='kg'?r.qty:null,r.unit=='pcs'?r.qty:null,r.gross||r.tare?r.net:null,'',ini(r.who),r.st||'']),
-  ...dGrp(m.bal,r=>r.doc?'d|'+r.doc:'i|'+r.id).map(([,g])=>[g[0].loc||'','BAL',g[0].cust||'',g.map(x=>x.item+' × '+x.pcs).join(', '),'',null,R2(dSum(g,dBw))||null,dSum(g,x=>x.pcs),null,g[0].doc||'',ini(g[0].who),g[0].st||'']),
-  ...(m.trf||[]).map(r=>[r.from_loc+' → '+r.to_loc,'Transfer',r.cust,r.unit=='pcs'?'Section '+(r.section||'-')+' · '+(r.pack||''):'','',r.unit=='kg'?r.bundles||null:null,r.wt||null,r.unit=='pcs'?r.pcs:null,null,'',ini(r.who),r.st||''])];
- const H=['Sr','Location','Category','Customer','Items / details','Executive','Bundles','Qty (kg)','Qty (pcs)','Net WB (kg)','Doc no','By','Status'],O=R.filter(r=>r[1]!='Transfer'),tot=i=>R2(dSum(O,r=>r[i]))||null;
+ const lf=p.lf||p.date,lt=p.lt||p.date,R=[...m.ents.map(r=>[r.date,r.loc||'',r.cat,r.cust,'',r.exec||cm[r.cust]||'',r.bundles||null,r.unit=='kg'?r.qty:null,r.unit=='pcs'?r.qty:null,r.gross||r.tare?r.net:null,'',ini(r.who),r.st||'']),
+  ...dGrp(m.bal,r=>r.doc?r.date+'|d|'+r.doc:'i|'+r.id).map(([,g])=>[g[0].date,g[0].loc||'','BAL',g[0].cust||'',g.map(x=>x.item+' × '+x.pcs).join(', '),'',null,R2(dSum(g,dBw))||null,dSum(g,x=>x.pcs),null,g[0].doc||'',ini(g[0].who),g[0].st||'']),
+  ...(m.trf||[]).map(r=>[r.date,r.from_loc+' → '+r.to_loc,'Transfer',r.cust,r.unit=='pcs'?'Section '+(r.section||'-')+' · '+(r.pack||''):'','',r.unit=='kg'?r.bundles||null:null,r.wt||null,r.unit=='pcs'?r.pcs:null,null,'',ini(r.who),r.st||''])].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[fd(r[0]),...r.slice(1)]);
+ const H=['Sr','Date','Location','Category','Customer','Items / details','Executive','Bundles','Qty (kg)','Qty (pcs)','Net WB (kg)','Doc no','By','Status'],O=R.filter(r=>r[2]!='Transfer'),tot=i=>R2(dSum(O,r=>r[i]))||null;
  const wb=new X.Workbook(),ws=wb.addWorksheet('Dispatches',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4',margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}},headerFooter:{oddFooter:'Page &P of &N'}});
- ws.addRow(['Daily dispatches · '+fd(p.date)+' '+p.date.slice(0,4)+' ('+DN[dow(p.date)]+')']).font={bold:true,size:14,name:'Arial'};ws.addRow(['Total excludes transfers · printed '+new Date().toLocaleString('en-IN')]).font={name:'Arial',size:9,italic:true};ws.addRow([]);
+ ws.addRow(['Dispatches · '+(lf==lt?fd(lf)+' '+lf.slice(0,4)+' ('+DN[dow(lf)]+')':fd(lf)+' '+lf.slice(0,4)+' to '+fd(lt)+' '+lt.slice(0,4))]).font={bold:true,size:14,name:'Arial'};ws.addRow(['Total excludes transfers · printed '+new Date().toLocaleString('en-IN')]).font={name:'Arial',size:9,italic:true};ws.addRow([]);
  const bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}},row=(v,b)=>{const w=ws.addRow(v);w.eachCell({includeEmpty:true},c=>{c.border=bd;c.font={name:'Arial',size:10,bold:b};c.alignment={vertical:'top',wrapText:true}});return w};
- row(H,true).eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEDE7D8'}});R.forEach((r,i)=>row([i+1,...r]));row(['','Total','','','','',tot(5),tot(6),tot(7),tot(8),'','',''],true);
- [5,12,10,12,30,14,9,11,9,11,10,6,10].forEach((w,i)=>ws.getColumn(i+1).width=w)
- dl('Data-Center-dispatches-'+p.date+'.xlsx',await wb.xlsx.writeBuffer())}
-function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:k=='t'?p.m.trf:p.m.ents).find(x=>x.id==id);if(!r)return;
+ row(H,true).eachCell(c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEDE7D8'}});R.forEach((r,i)=>row([i+1,...r]));row(['','','Total','','','','',tot(6),tot(7),tot(8),tot(9),'','',''],true);
+ [5,9,12,10,12,30,14,9,11,9,11,10,6,10].forEach((w,i)=>ws.getColumn(i+1).width=w)
+ dl('Data-Center-dispatches-'+lf+(lf==lt?'':'-to-'+lt)+'.xlsx',await wb.xlsx.writeBuffer())}
+function dEdit(k,id){const p=dS(),r=(k=='b'?p.m.bal:k=='t'?p.m.trf:p.m.ents).find(x=>x.id==id);if(!r)return;p.date=r.date;
  if(k=='t')Object.assign(p,{id,eids:[],cat:'Transfers',tf:r.from_loc,tt:r.to_loc,unit:r.unit,cust:r.cust,bundles:r.bundles||'',section:r.section||'',pack:r.pack||'Bundles',pcs:r.pcs||'',qty:r.wt||''});
  else if(k=='b'){const g=r.doc?p.m.bal.filter(x=>x.date==r.date&&x.doc==r.doc):[r];p.id=0;p.loc=r.loc||'';p.cat='BAL';p.cust=r.cust||'';p.doc=r.doc||'';p.eids=g.map(x=>x.id);p.pick=false;
   p.lines=g.map(x=>{const it=p.m.items.find(i=>i.name==x.item)||{};return{item:x.item,pcs:x.pcs,wt:x.wt||'',uw:+it.wt||0,auto:false}})}
