@@ -12,7 +12,7 @@ const xv=v=>{v=String(v||'').trim();if(v&&!q1('SELECT 1 x FROM disp_execs WHERE 
 const LOC=['Bhalwani','Supa'],lc=v=>{if(!LOC.includes(v))bad('Choose the location');return v};
 const ct=v=>{v=String(v||'');if(v&&![...CATS,'BAL'].includes(v))bad('Invalid category');return v||null};
 // Alert the management logins (MGT) and the super admin who see Dispatch, like press entries.
-const nt=(u,title,body)=>notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'disp')).map(x=>x.id),{title,body:`${body} · by ${u.name}`.slice(0,200),url:'/',tag:'d'+Date.now()});
+const nt=(u,title,body)=>notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'disp')).map(x=>x.id),{title,body:`${body} · by ${u.ini||u.name}`.slice(0,200),url:'/',tag:'d'+Date.now()});
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
  // Customers: only those of the categories the user has; all of them with every category or Transfers (transfers use any customer).
