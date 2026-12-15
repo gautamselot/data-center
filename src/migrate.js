@@ -111,5 +111,11 @@ if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET ph
 db.exec(`CREATE TABLE IF NOT EXISTS imp_files(id INTEGER PRIMARY KEY AUTOINCREMENT,imp_id INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN('photo','video')),name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,path TEXT NOT NULL,thumb TEXT,by TEXT NOT NULL,at TEXT NOT NULL)`);
 db.exec('CREATE INDEX IF NOT EXISTS imp_files_imp ON imp_files(imp_id)');db.exec('CREATE INDEX IF NOT EXISTS imp_entries_date ON imp_entries(date)');
 db.exec(`CREATE TABLE IF NOT EXISTS imp_uploads(uid TEXT PRIMARY KEY,by TEXT NOT NULL,imp_id INTEGER NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,at INTEGER NOT NULL)`);
+// Imports v2: one row per container. Part A = intimation, Part B = plant receipt (b_* columns). Weights in kg. Old imp_entries/imp_files are left as they are, no longer shown.
+db.exec(`CREATE TABLE IF NOT EXISTS imp_cont(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,plant TEXT NOT NULL,supplier TEXT NOT NULL,material TEXT NOT NULL,cont_no TEXT NOT NULL,size INTEGER NOT NULL CHECK(size IN(20,40)),bl_gross INTEGER NOT NULL,bl_net INTEGER NOT NULL,pol TEXT NOT NULL,veh TEXT NOT NULL,drv TEXT NOT NULL,det INTEGER NOT NULL DEFAULT 0,det_last TEXT,a_by TEXT NOT NULL,a_at TEXT NOT NULL,wb_gross INTEGER,wb_tare INTEGER,b_date TEXT,b_by TEXT,b_at TEXT)`);
+db.exec('CREATE INDEX IF NOT EXISTS imp_cont_date ON imp_cont(date)');
+db.exec(`CREATE TABLE IF NOT EXISTS imp_media(id INTEGER PRIMARY KEY AUTOINCREMENT,cont_id INTEGER NOT NULL,slot TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('photo','video','doc')),name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,path TEXT NOT NULL,thumb TEXT,by TEXT NOT NULL,at TEXT NOT NULL)`);
+db.exec('CREATE INDEX IF NOT EXISTS imp_media_cont ON imp_media(cont_id)');
+if(!cols('imp_uploads').includes('slot'))ex("ALTER TABLE imp_uploads ADD COLUMN slot TEXT NOT NULL DEFAULT ''");
 }
 module.exports=migrate;

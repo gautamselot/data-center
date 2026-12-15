@@ -74,9 +74,9 @@ Verified rules:
 - HOD creation initially assigns all configured presses in `PRESSES`; access can later be toggled.
 - Password reset generates a temporary password and removes that user's sessions.
 
-## Imports photos and videos
-1. Save the import entry. In the day's list each entry has **Add photos / videos** (own entries, or anyone's with edit).
-2. Photos are shrunk in the browser to 1600 px JPEG with a 320 px thumbnail (HEIC the browser cannot read shows a message). Videos are sent as-is in 10 MB pieces with a progress bar and Cancel; a dropped piece is retried up to 5 times and resumes where the server stopped. Leaving the page during an upload asks first.
-3. Thumbnails show under the entry; tap to view full screen (swipe/arrows for photos, player with seeking for videos), download or delete.
-4. The Imports report shows a file count per row (files are not loaded there).
-5. Deleting an entry deletes its files.
+## Imports (scrap containers)
+1. **Part A, intimation** (permission imp/A): plant, supplier (last 5 used shown as buttons), material type, then after saving the material document/photo (photo or PDF), container no, size 20/40 ft, gross and net kg as per BL/challan, port of loading, vehicle no, driver mobile, detention Yes/No (+ last date).
+2. **Part B, plant receipt** (permission imp/B): pick an open container, enter our weighbridge gross and tare (net and difference vs BL net shown), then photos: weighbridge slip, seal, seal with container, single door open, both doors open, and unloading full / 25 / 50 / 75 / 100% (empty), the unloading ones also as video. Each slot has Take photo, Record video (unloading) and Upload.
+3. Status: Awaiting plant → Pending photos (weights saved) → Received (weights + every Part B slot).
+4. Report: month by intimation date with BL vs weighbridge net and difference, detention, status, file count; View opens the container; Excel export.
+5. Management is notified on a new intimation and on receipt.
