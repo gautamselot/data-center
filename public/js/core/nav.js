@@ -35,3 +35,4 @@ function menu(k){const p=$('#pop');if(!p.hidden&&p.dataset.k==k){p.hidden=true;r
 function nDel(id){if(!id&&!window._nOk)return ask('Clear all notifications?',()=>{window._nOk=1;nDel(0);window._nOk=0},'Clear all');run(async()=>{await api('/api/notifs/delete',id?{id}:{all:1});S.nl=id?S.nl.filter(n=>n.id!=id):[];const p=$('#pop');p.hidden=true;menu('n')})}
 function menuGo(t){$('#pop').hidden=true;go(t)}
 document.addEventListener('click',e=>{const p=$('#pop');if(p&&!p.hidden&&!e.target.closest('#pop,.bell,.me'))p.hidden=true});
+document.addEventListener('click',e=>{const p=$('#mpop');if(p&&!p.hidden&&!e.target.closest('#mpop,.mdd'))p.hidden=true});

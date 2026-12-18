@@ -25,7 +25,8 @@ function draw(){
    <div class="lg-err" role="alert">${S.err}</div><button class="lg-btn" type="submit">Sign in</button>
    </form></section></div>`;return}
  if(S.tab!='acct'&&!tabsOf(S.u).some(x=>x[0]==S.tab))S.tab=tabsOf(S.u)[0][0];
- $('#br').innerHTML=`<button class="brh" onclick="go('home')" aria-label="Home"><img class="wm" src="${WORD}" alt="Data Center"></button>`;
+ const mg=GRP(S.u).filter(g=>g.vis&&g.on);// module picker only when 3+ modules are open to this user
+ $('#br').innerHTML=`<div class="brw"><button class="brh" onclick="go('home')" aria-label="Home"><img class="wm" src="${WORD}" alt="Data Center"></button>${mg.length>2?`<button class="mdd" onclick="const p=$('#mpop');p.hidden=!p.hidden" aria-label="Choose module" aria-haspopup="true">${IC('<path d="M6 9l6 6 6-6"/>')}</button><div class="pop mpop" id="mpop" hidden>${mg.map(g=>`<button onclick="$('#mpop').hidden=true;go('${g.subs[0][0]}')">${g.l}</button>`).join('')}</div>`:''}</div>`;
  $('#who').innerHTML=`<div class="tb"><button class="bell" data-n="${S.nu>9?'9+':S.nu||''}" onclick="menu('n')" aria-label="Notifications">${BELL}</button><button class="me ${S.tab=='acct'?'on':''}" onclick="menu('u')" aria-label="Account menu"><i>${S.u.ini}</i><span><b>${S.u.name.split(' ')[0]}</b><small>${RL(S.u)}</small></span></button><div class="pop" id="pop" hidden></div></div>`;
  const all=GRP(S.u),gs=all.filter(g=>g.vis),ag=all.find(g=>g.on&&g.subs.some(s=>s[0]==S.tab));
  $('#nav').innerHTML=gs.length<2?'':gs.filter(g=>g.on||S.u.role=='admin').map(g=>g.on?`<button class="${ag&&ag.k==g.k?'on':''}" onclick="go('${g.subs[0][0]}')">${g.l}</button>`:`<button disabled title="${g.live?'No access':'Coming soon'}">${g.l}</button>`).join('');
