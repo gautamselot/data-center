@@ -45,8 +45,8 @@ function umSave(){const f=umS().f;if(!f.name.trim())return toast('Enter a name')
 function umAddW(){const n=$('#wn2').value.trim();if(!n)return toast('Enter a workplace name');run(async()=>{await api('/api/op/workplace',{dept:'Housing',name:n,target:$('#wt2').value});await load();draw()})}
 function setLang(id,v){run(async()=>{await api('/api/users/lang',{id,lang:v});await load();draw()})}
 function reset(id){const u=usr(id);ask('Reset the password of '+u.name+' to the default? They will be signed out on all devices.',()=>run(async()=>{const j=await api('/api/users/reset',{id});creds(usr(id),j.password)}),'Reset')}
-function tog(id){run(async()=>{try{await api('/api/users/toggle',{id})}finally{await load();draw()}})}
-function delU(id){const u=usr(id);if(!confirm('Delete '+u.name+' permanently? Their past entries stay. To only stop sign-in, untick Active instead.'))return;run(async()=>{await api('/api/users/delete',{id});await load();draw()})}// Approval rules per department (super admin). Server: src/routes/appr.js (/api/rules), src/approval.js.
+function tog(id){const u=usr(id),go=()=>run(async()=>{try{await api('/api/users/toggle',{id})}finally{await load();draw()}});if(!u.on)return go();draw();ask('Deactivate '+u.name+'? They are signed out and cannot sign in until made active again.',go,'Deactivate')}
+function delU(id){const u=usr(id);ask('Delete '+u.name+' permanently? Their past entries stay. To only stop sign-in, untick Active instead.',()=>run(async()=>{await api('/api/users/delete',{id});await load();draw()}),'Delete')}// Approval rules per department (super admin). Server: src/routes/appr.js (/api/rules), src/approval.js.
 const RL_LV=[['supervisor','Supervisor'],['hod','HOD'],['management','Management']];
 V.rules=()=>{S.rl=S.rl||JSON.parse(JSON.stringify(S.rules||{}));const R=m=>S.rl[m]=S.rl[m]||{req:0,levels:['supervisor'],strict:1};
  return `<h1>Approval rules</h1>${UM_MODS.map(([m,l])=>{const r=R(m);

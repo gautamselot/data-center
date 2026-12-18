@@ -19,5 +19,5 @@ const apCan=(m,res,e)=>{if(!S.u||e.st!='pending'||e.owner==S.u.id)return 0;const
 const apBadge=(m,e)=>{const L=RULE(m).levels.length,t=e.st=='pending'?(L>1?`pending ${(e.lvl||0)+1}/${L}`:'pending'):e.st=='submitted'?'saved':e.st;return `<span class="b ${e.st=='authorized'||e.st=='submitted'?'g':e.st=='rejected'?'r':''}">${T(t)}</span>${e.st=='rejected'&&e.rej?`<small style="display:block;color:var(--r)">${lgEsc(e.rej)}</small>`:''}`};
 const apBtns=(m,res,ref,e)=>{const c=apCan(m,res,e),b=(a,l)=>` <button class="btn s" onclick="apGo('${m}','${ref}','${a}')">${T(l)}</button>`;return(c&1?b('auth','Authorize'):'')+(c&2?b('reject','Reject'):'')+(e.st=='authorized'&&hasP(m,res,'edit')?b('undo','Undo'):'')};
 function apGo(m,ref,a){const go=r=>run(async()=>{await api('/api/appr',{mod:m,ref,act:a,reason:r});if(m=='disp')await dLoad();else{await load();draw()}toast(a=='auth'?'Authorized':a=='reject'?'Rejected':'Authorization undone')});
- if(a=='reject'){const r=prompt(T('Reason for rejecting'));if(r==null)return;if(!r.trim())return toast('Give a reason for rejecting');return go(r.trim())}
+ if(a=='reject')return askT('Reason for rejecting',go,'Reject','Give a reason for rejecting');
  ask(a=='auth'?'Authorize this entry? It is then locked.':'Undo this authorization?',()=>go(''))}

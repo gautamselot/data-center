@@ -21,6 +21,6 @@ V.mbd=()=>{const f=mbS(),all=S.mb||[],pls=[...new Set(all.map(x=>x.loc).concat(P
  ${L.map(card).join('')||`<div class="card"><p class="sub" style="margin:0">No breakdowns in this period.</p></div>`}
  ${team.length?`<h2>MNT team</h2><div class="card">${team.map(u=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b>${lgEsc(u.name)}</b>${u.ph?`<a href="tel:${lgEsc(u.ph)}">${lgEsc(u.ph)}</a>`:''}</div>`).join('')}</div>`:''}`};
 function mbDone(d,p,u){if(u)return ask('Reopen this breakdown?',()=>run(async()=>{await api('/api/mnt/done',{date:d,press:p,undo:1});await load();draw()}));
- const n=prompt('Mark '+p+' breakdown completed. Work done (optional):','');if(n==null)return;run(async()=>{await api('/api/mnt/done',{date:d,press:p,note:n});await load();draw();toast('Marked completed')})}
+ askT('Mark '+p+' breakdown completed. Work done (optional):',n=>run(async()=>{await api('/api/mnt/done',{date:d,press:p,note:n});await load();draw();toast('Marked completed')}),'Mark completed')}
 // Coming back to the app on this screen reloads the list, so a new breakdown shows at once.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.u&&S.tab=='mbd')load().then(draw).catch(()=>{})});
