@@ -161,8 +161,3 @@ The migration includes compatibility checks/additions for:
 
 This is the migration logic present in the ZIP, not a full chronological changelog.
 
-## Imports
-- `imp_cont`: date (intimation, auto), plant, supplier, material, cont_no, size (20/40), bl_gross, bl_net (kg, per BL/challan), pol, veh, drv, det, det_last, a_by, a_at; Part B: wb_gross, wb_tare, b_date, b_by, b_at. Index on date.
-- `imp_media(id, cont_id, slot, kind photo|video|doc, name, mime, size, path, thumb, by, at)`, index on cont_id. Bytes on disk at `MEDIA_DIR/imp/<YYYY>/c<id>/<file id>.<ext>`.
-- `imp_uploads(uid, by, imp_id (= container id), slot, name, mime, size, at)`: uploads in progress; removed after 24 h.
-- Old `imp_entries` / `imp_files` (first version) are kept in the database but no longer used.

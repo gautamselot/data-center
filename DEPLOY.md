@@ -42,7 +42,7 @@ Give the app its **own host name or port** (for example `datacenter.yourcompany.
 - **nginx**: `location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }`
 - **IIS**: install URL Rewrite and Application Request Routing, add a reverse-proxy rule to `http://localhost:3000/{R:1}`, and allow the server variable `HTTP_X_FORWARDED_PROTO` set to `https`.
 With `X-Forwarded-Proto: https` the app marks its sign-in cookie Secure automatically.
-- **Caddy**: `reverse_proxy 127.0.0.1:3000`. Caddy has no request body limit by default. If you set `request_body { max_size ... }`, keep it at least `200MB`: `/api/restore` takes up to 150 MB (Imports video pieces are only 10 MB each).
+- **Caddy**: `reverse_proxy 127.0.0.1:3000`. Caddy has no request body limit by default. If you set `request_body { max_size ... }`, keep it at least `200MB`: `/api/restore` takes up to 150 MB.
 
 ## D. Environment settings (optional)
 `PORT` (default 3000), `DATA_DIR` (keep the database on another drive), `BACKUP_KEEP` (automatic daily backups kept, default 14).
@@ -57,14 +57,12 @@ Stop it (`schtasks /End /TN "DataCenter"` and end the node.exe process), copy ov
 - **Off the machine** (important, a backup on the same disk does not survive a dead disk): edit `tools\copy-backups.bat` (set `DEST`), then schedule it daily:
   `schtasks /Create /TN "DataCenter backup copy" /TR "D:\DataCenter\tools\copy-backups.bat" /SC DAILY /ST 23:30 /RU SYSTEM /F`
 - Each backup file is a complete database. You can open it with DB Browser for SQLite.
-- **Imports photos/videos are NOT in the database backups.** They are files in `data/media` (`imp/<year>/<import id>/`). `tools\copy-backups.bat` also copies `data\media` to `%DEST%\media` (adds new files, never deletes; `tmp` is skipped). On Linux copy `data/media` with e.g. `rsync -a --exclude tmp` (no `--delete`). Watch the free disk space shown on the Backup and purge screen; the server warns at start when under 10 GB, and refuses uploads that would leave under 5 GB.
 
 ## G. Restore
 1. Stop the server.
 2. Copy the backup you want to `data\datacenter.db` (replace the old file) and **delete** `data\datacenter.db-wal` and `data\datacenter.db-shm` if they exist.
 3. Start the server. Everything entered after that backup was made is gone, so pick the newest good one.
 To undo a purge, restore the "Before purge" backup made just before it.
-Restoring a database backup does **not** roll back `data/media`: files added after the backup stay on disk without a row (harmless), and files deleted after it show "File missing" unless you copy them back from the media copy.
 
 ## H. Purge
 GS only: **Backup and purge**. "Purge a selection" deletes press entries (all presses or one) or operator entries (all workplaces or one) in a date range. "Purge all" deletes every press and operator entry. Accounts, departments, workplaces, targets and presses are always kept. You must type `PURGE` or `PURGE ALL`, and the purge is written to the Audit log.

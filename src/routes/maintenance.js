@@ -3,9 +3,9 @@
 // Every purge makes a 'prepurge' backup first, so it can be undone by restoring that file (see DEPLOY.md).
 const path=require('path'),fs=require('fs');const {DatabaseSync}=require('node:sqlite');
 const {db,q1,ex}=require('../db');const {audit,bad}=require('../util');
-const {BACKUP_DIR,BACKUP_KEEP,DIR,MEDIA_DIR}=require('../config');const {snapshot,list,fileOf,remove}=require('../backup');
+const {BACKUP_DIR,BACKUP_KEEP,DIR}=require('../config');const {snapshot,list,fileOf,remove}=require('../backup');
 const {route}=require('../router');
-route('GET','/api/backups','admin',()=>{const m=q1('SELECT COUNT(*) n,COALESCE(SUM(size),0) s FROM imp_media'),st=fs.statfsSync(DIR);return{dir:BACKUP_DIR,keep:BACKUP_KEEP,list:list(),media:{dir:MEDIA_DIR,files:m.n,size:m.s,free:st.bavail*st.bsize}}});
+route('GET','/api/backups','admin',()=>({dir:BACKUP_DIR,keep:BACKUP_KEEP,list:list()}));
 route('POST','/api/backup','admin',u=>{const name=snapshot('manual');audit(u.id,'Backup created '+name);return{name}});
 route('GET','/api/backup/download','admin',(u,b,res)=>{const f=fileOf(res.query.get('name'));if(!f)bad('No such backup',404);res.file=f;res.fileName=path.basename(f);return{}});
 route('POST','/api/backup/delete','admin',(u,b)=>{if(!remove(b.name))bad('No such backup',404);audit(u.id,'Backup deleted '+b.name);return{ok:1}});

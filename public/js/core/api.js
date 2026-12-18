@@ -8,4 +8,4 @@ async function apiSend(p,b){const r=await fetch(p,{method:b===undefined?'GET':'P
 // run(): the tapped button is disabled and shows it is working until the action ends, so it cannot fire twice.
 const run=async f=>{const t=window.event&&window.event.target,bt=t&&t.closest?t.closest('button'):null,own=bt&&!bt.disabled;if(own){bt.disabled=true;bt.setAttribute('aria-busy','true')}
  try{await f()}catch(e){toast(e.message)}finally{if(own){bt.disabled=false;bt.removeAttribute('aria-busy')}}};
-async function load(){const s=await api('/api/state');U=s.users;S.ents=s.ents;S.tgo=s.tgo;S.dflt=s.dflt;S.audit=s.audit;S.rules=s.rules||{};Object.keys(S.ents).forEach(k=>S.ents[k].p=k.split('|')[1]);S.op=s.op||{depts:[],wps:[],asg:{},ents:[]};S.mb=s.mb||[];if(S.u)S.u=U.find(x=>x.id==S.u.id)||S.u}
+async function load(p){const s=await(p||api('/api/state'));U=s.users;S.ents=s.ents;S.tgo=s.tgo;S.dflt=s.dflt;S.audit=s.audit;S.rules=s.rules||{};Object.keys(S.ents).forEach(k=>S.ents[k].p=k.split('|')[1]);S.op=s.op||{depts:[],wps:[],asg:{},ents:[]};S.mb=s.mb||[];if(S.u)S.u=U.find(x=>x.id==S.u.id)||S.u}

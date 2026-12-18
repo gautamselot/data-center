@@ -100,22 +100,9 @@ CREATE TABLE IF NOT EXISTS found_stock(date TEXT PRIMARY KEY,rows TEXT NOT NULL,
 // Requests: optional PDF attachment (data URL) and its file name.
 if(!cols('requests').includes('pdf'))ex('ALTER TABLE requests ADD COLUMN pdf TEXT');if(!cols('requests').includes('pdf_name'))ex('ALTER TABLE requests ADD COLUMN pdf_name TEXT');
 // Once: remove SK's mobile number (user account and marketing executive). Re-entering it later is kept.
-// Imports module: one row per imported consignment received.
-db.exec(`CREATE TABLE IF NOT EXISTS imp_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,loc TEXT NOT NULL,supplier TEXT NOT NULL,material TEXT NOT NULL,qty REAL NOT NULL CHECK(qty>=0),unit TEXT NOT NULL DEFAULT 'kg' CHECK(unit IN('kg','MT','pcs')),inv TEXT,bl TEXT,remark TEXT,entered_by TEXT NOT NULL,entered_at TEXT)`);
-// Once: every active Management login (role admin) gets the Imports module with full permissions.
-if(!q1("SELECT 1 x FROM kv WHERE k='imp_mgt'")){q("SELECT id,mods FROM users WHERE role='admin' AND active=1").forEach(u=>{if(u.mods!=null&&!String(u.mods).split(',').includes('imp'))ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(Boolean).concat('imp').join(','),u.id);
- ex("INSERT INTO user_perm VALUES(?,'imp','*','view,create,edit,auth,reject,report,master') ON CONFLICT(user_id,mod,res) DO UPDATE SET perms=excluded.perms",u.id)});ex("INSERT INTO kv VALUES('imp_mgt','1')")}
 if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET phone=NULL WHERE id='shrenik.katariya' OR upper(name)='SK'");ex("UPDATE disp_execs SET phone='' WHERE upper(trim(name))='SK' OR lower(name) LIKE 'shrenik%'");ex("INSERT INTO kv VALUES('sk_phone_cleared','1')")}
 
-// Imports attachments: file bytes live on disk (MEDIA_DIR), only their details here. imp_uploads = resumable uploads in progress.
-db.exec(`CREATE TABLE IF NOT EXISTS imp_files(id INTEGER PRIMARY KEY AUTOINCREMENT,imp_id INTEGER NOT NULL,kind TEXT NOT NULL CHECK(kind IN('photo','video')),name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,path TEXT NOT NULL,thumb TEXT,by TEXT NOT NULL,at TEXT NOT NULL)`);
-db.exec('CREATE INDEX IF NOT EXISTS imp_files_imp ON imp_files(imp_id)');db.exec('CREATE INDEX IF NOT EXISTS imp_entries_date ON imp_entries(date)');
-db.exec(`CREATE TABLE IF NOT EXISTS imp_uploads(uid TEXT PRIMARY KEY,by TEXT NOT NULL,imp_id INTEGER NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,at INTEGER NOT NULL)`);
-// Imports v2: one row per container. Part A = intimation, Part B = plant receipt (b_* columns). Weights in kg. Old imp_entries/imp_files are left as they are, no longer shown.
-db.exec(`CREATE TABLE IF NOT EXISTS imp_cont(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,plant TEXT NOT NULL,supplier TEXT NOT NULL,material TEXT NOT NULL,cont_no TEXT NOT NULL,size INTEGER NOT NULL CHECK(size IN(20,40)),bl_gross INTEGER NOT NULL,bl_net INTEGER NOT NULL,pol TEXT NOT NULL,veh TEXT NOT NULL,drv TEXT NOT NULL,det INTEGER NOT NULL DEFAULT 0,det_last TEXT,a_by TEXT NOT NULL,a_at TEXT NOT NULL,wb_gross INTEGER,wb_tare INTEGER,b_date TEXT,b_by TEXT,b_at TEXT)`);
-db.exec('CREATE INDEX IF NOT EXISTS imp_cont_date ON imp_cont(date)');
-db.exec(`CREATE TABLE IF NOT EXISTS imp_media(id INTEGER PRIMARY KEY AUTOINCREMENT,cont_id INTEGER NOT NULL,slot TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN('photo','video','doc')),name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,path TEXT NOT NULL,thumb TEXT,by TEXT NOT NULL,at TEXT NOT NULL)`);
-db.exec('CREATE INDEX IF NOT EXISTS imp_media_cont ON imp_media(cont_id)');
-if(!cols('imp_uploads').includes('slot'))ex("ALTER TABLE imp_uploads ADD COLUMN slot TEXT NOT NULL DEFAULT ''");
+// Imports module removed (moving to its own app): take it out of every login's modules and permissions. Its imp_* tables and data/media files are kept untouched.
+if(!q1("SELECT 1 x FROM kv WHERE k='imp_removed'")){q("SELECT id,mods FROM users WHERE mods LIKE '%imp%'").forEach(u=>ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(m=>m!='imp').join(','),u.id));ex("DELETE FROM user_perm WHERE mod='imp'");ex("INSERT INTO kv VALUES('imp_removed','1')")}
 }
 module.exports=migrate;

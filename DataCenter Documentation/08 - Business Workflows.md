@@ -74,9 +74,3 @@ Verified rules:
 - HOD creation initially assigns all configured presses in `PRESSES`; access can later be toggled.
 - Password reset generates a temporary password and removes that user's sessions.
 
-## Imports (scrap containers)
-1. **Part A, intimation** (permission imp/A): plant, supplier (last 5 used shown as buttons), material type, then after saving the material document/photo (photo or PDF), container no, size 20/40 ft, gross and net kg as per BL/challan, port of loading, vehicle no, driver mobile, detention Yes/No (+ last date).
-2. **Part B, plant receipt** (permission imp/B): pick an open container, enter our weighbridge gross and tare (net and difference vs BL net shown), then photos: weighbridge slip, seal, seal with container, single door open, both doors open, and unloading full / 25 / 50 / 75 / 100% (empty), the unloading ones also as video. Each slot has Take photo, Record video (unloading) and Upload.
-3. Status: Awaiting plant → Pending photos (weights saved) → Received (weights + every Part B slot).
-4. Report: month by intimation date with BL vs weighbridge net and difference, detention, status, file count; View opens the container; Excel export.
-5. Management is notified on a new intimation and on receipt.

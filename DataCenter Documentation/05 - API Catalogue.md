@@ -55,12 +55,3 @@ All endpoints below are registered in `src/routes/`. All non-public routes requi
 - The endpoint catalogue is derived from the current ZIP; it does not describe undocumented endpoints that may exist in a running server outside this archive.
 - `GET /api/people` is public and exposes active initials, role and super-admin indicator. This is visible in source and should be considered when reviewing the sign-in design.
 
-## Imports (src/routes/imp.js)
-One row per container (`imp_cont`). Permission: `imp` module, resource `A` (Part A intimation) or `B` (Part B plant receipt); `*` = both. Any imp permission lets a user see all containers and files.
-- `GET /api/imp/list?open=1` containers not yet fully received (plus those received today/yesterday); `?from=&to=` by intimation date (report). Rows carry `st` (Awaiting plant / Pending photos / Received), `fc` (files per slot), `nf`. Also `mine` (my last 5 suppliers), `sup`, `mat`, `pol`.
-- `GET /api/imp/one?id=` → `{c,files}`.
-- `POST /api/imp/a` Part A save/update (create own, edit anyone's) → `{ok,id}`. `POST /api/imp/b` `{id,wb_gross,wb_tare}` (kg). `POST /api/imp/delete` (Part A rights; after receipt only with A edit) also deletes the files.
-- Uploads: `POST /api/imp/upload/start` `{imp_id (container id),slot,name,mime,size}` → `{uid,chunk}`; `POST /api/imp/upload/part?uid=&off=` raw octet-stream with header `X-DC-Upload: 1`, max 12 MB per piece, wrong offset → 409 `{got}`; `GET /api/imp/upload/status?uid=`; `POST /api/imp/upload/finish` `{uid,thumb?}` (size + magic bytes checked); `POST /api/imp/upload/cancel`.
-- Slots: `mat` (Part A, photo or PDF), `wb` weighbridge slip, `seal`, `sealc`, `door1`, `door2` (Part B, photos), `full`, `u25`, `u50`, `u75`, `empty` (Part B, photo or video). Received = weighbridge weights + at least one file in every Part B slot.
-- `GET /api/imp/file?id=[&t=1][&dl=1]` streams with Range (206); missing on disk → 404. `POST /api/imp/file/delete` (own file, or edit on that part).
-- Raw routes (`rawRoute` in src/router.js) skip the JSON-only check and body buffering; they still need a session.
