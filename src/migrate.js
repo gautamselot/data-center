@@ -1,7 +1,7 @@
 'use strict';
 // Database schema and upgrades. Runs on every start and is safe to repeat.
 // To add a column or table later: add a line at the END of migrate() (check cols('table').includes('name') first).
-const {db,q,q1,ex,cols}=require('./db');
+const {db,q,q1,ex,cols}=require('./db');const {audit}=require('./util');
 function migrate(){
 db.exec(`PRAGMA journal_mode=WAL;PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,ini TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('admin','hod','operator')),pw_hash TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT,super INTEGER NOT NULL DEFAULT 0,dept TEXT,sup INTEGER NOT NULL DEFAULT 0);
@@ -104,5 +104,9 @@ if(!q1("SELECT 1 x FROM kv WHERE k='sk_phone_cleared'")){ex("UPDATE users SET ph
 
 // Imports module removed (moving to its own app): take it out of every login's modules and permissions. Its imp_* tables and data/media files are kept untouched.
 if(!q1("SELECT 1 x FROM kv WHERE k='imp_removed'")){q("SELECT id,mods FROM users WHERE mods LIKE '%imp%'").forEach(u=>ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(m=>m!='imp').join(','),u.id));ex("DELETE FROM user_perm WHERE mod='imp'");ex("INSERT INTO kv VALUES('imp_removed','1')")}
+// Once (2026-12-18): Daily Dispatch access list. Each person is found by name (every word must match, exactly one active non-operator); their Dispatch permissions are replaced. Anyone not matched is skipped and written to the Audit log.
+if(!q1("SELECT 1 x FROM kv WHERE k='disp_acl_1'")){const P='view,create,edit,auth,reject,report',L=[['*',P,['Rajesh Gawai','Sandeep Raut','Mangesh Gawai','Rohidas Rohakle','Shudhodhan Dhadse']],['BAL',P,['Naresh Somvanshi','Ajay Soni','Nitesh Kumar','Rahul Kumar']],['Transfers','view',['Jambre']]],us=q("SELECT id,name,mods FROM users WHERE active=1 AND role!='operator'"),w=x=>String(x||'').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+ L.forEach(([res,ps,ns])=>ns.forEach(n=>{const m=us.filter(u=>w(n).every(t=>w(u.name).includes(t)));if(m.length!=1){audit('system','Dispatch access not set for '+n+': '+(m.length?m.length+' accounts match':'no account matches'));return}const u=m[0];
+  if(u.mods!=null&&!String(u.mods).split(',').includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(Boolean).concat('disp').join(','),u.id);ex("DELETE FROM user_perm WHERE user_id=? AND mod='disp'",u.id);ex("INSERT INTO user_perm VALUES(?,'disp',?,?)",u.id,res,ps);audit('system','Dispatch access set for '+u.name+' ('+u.id+'): '+res+' = '+ps)}));ex("INSERT INTO kv VALUES('disp_acl_1','1')")}
 }
 module.exports=migrate;
