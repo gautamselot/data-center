@@ -8,7 +8,7 @@ const {route}=require('../router');
 // Login throttle (in memory): 5 failures per ID or 20 per IP in 5 minutes.
 const fails={},WIN=3e5,YEAR=365*864e5;
 const hit=k=>{const f=fails[k];return f&&Date.now()-f.t<WIN?f.n:0};
-const bump=k=>{if(Object.keys(fails).length>5000)for(const x in fails)delete fails[x];fails[k]={n:hit(k)+1,t:Date.now()}};
+const bump=k=>{if(Object.keys(fails).length>5000)for(const x in fails)if(!hit(x))delete fails[x];fails[k]={n:hit(k)+1,t:Date.now()}};
 const me=x=>({...pub(x,1),mc:0});
 route('POST','/api/login',null,(u,b,res)=>{const id=String(b.id||'').trim().toLowerCase(),ki='u:'+id,kp='p:'+res.ip;
  if(hit(ki)>=5||hit(kp)>=20)bad('Too many attempts. Wait 5 minutes.',429);
