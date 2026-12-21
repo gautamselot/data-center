@@ -49,7 +49,7 @@ const agF=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11,16):'-',agAdd=(s,h)
  agHm=m=>m>0?Math.floor(m/60)+'h '+String(Math.round(m%60)).padStart(2,'0')+'m':'-',agSet=a=>a?`${a.temp} °C ± ${a.rng}, ${a.hrs} h`:'-',
  agWpc=r=>{const c=String(r.sec||'').split('|')[0],k=((S.op.secwt||[]).find(x=>x.sec==c)||{}).kgm;return k&&+r.cl?Math.round(k*+r.cl)/1000:0};
 const agBlank=()=>({id:0,oven:'',aset:'',mno:'',mat:[{sec:'',cl:'',pcs:'',racks:''}],start_at:'',t_empty:'',t_load:'',reach_at:'',soak1:'',soak2:'',xh:'',xr:'',out_at:''});
-const agMine=(w,a)=>hasP('house',w.id,'edit')||(w.mine&&S.u.role=='operator'&&a.st!='authorized');
+const agMine=(w,a)=>hasP('house',w.id,'edit')||((w.mine&&S.u.role=='operator'||S.u.role=='admin')&&a.st!='authorized');
 const agTable=(L,w)=>{const nx=a=>L.concat(S.op.ag||[]).filter(b=>b.oven==a.oven&&b.start_at>a.start_at).sort((x,y)=>x.start_at.localeCompare(y.start_at))[0];
  return `<div class="tw dt"><table><thead><tr><th>Charge no</th><th>Oven</th><th>Date</th><th>Material</th><th>Set</th><th>Start</th><th>Temp reached</th><th>Out (plan)</th><th>Out (actual)</th><th>Extra</th><th>Cycle</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${L.map(a=>{const n=nx(a),pl=a.reach_at?agAdd(a.reach_at,(+a.set_hrs||0)+(+a.xh||0)):'',ww=w||wpOf(a.wp);
   return `<tr><td><b>${a.cno}</b>${a.mno?`<br><small>${lgEsc(a.mno)}</small>`:''}</td><td>${a.oven}</td><td>${fd(a.date)} · ${a.shift}${a.ot?' OT':''}</td><td>${a.pcs} pcs${a.wt?' · '+a.wt+' kg':''}</td><td>${agSet({temp:a.set_temp,rng:a.set_rng,hrs:a.set_hrs})}</td><td>${agF(a.start_at)}</td><td>${agF(a.reach_at)}</td><td>${agF(pl)}</td><td>${a.out_at?agF(a.out_at):'<small>open</small>'}</td><td>${a.xh?a.xh+' h · '+a.xr:'-'}</td><td>${n?agHm((new Date(n.start_at)-new Date(a.start_at))/6e4):'-'}</td><td><small>${opIni(a.operator)}</small></td><td>${apBadge('house',a)}${apBtns('house',a.wp,'ag:'+a.id,{...a,owner:a.operator})}</td>
@@ -91,7 +91,9 @@ const hwReview=w=>{const es=S.op.ents.filter(e=>e.wp==w.id&&e.date==S.od),fr=(S.
  return `${hwHead(w,'Entries for the selected day.')}<div class="card"><label style="margin-top:0">Date</label><input type="date" value="${S.od}" max="${TD}" onchange="S.od=this.value||TD;draw()"></div><h2>Entries</h2>${opTable(es,true)}${hcTable(es)}${fr.length?`<h2>Flatness rows (old form)</h2>${ffTable(fr)}`:''}`};
 V.hw=id=>{const w=wpOf(id);S.od=S.od||TD;S.os=S.os||'A';
  if(!w)return `<h1>Housing Correction</h1><p class="sub">${S.u.role=='operator'?'No workplace is assigned to you yet. Ask your HOD to assign one.':'No workplaces yet. Add them in User Management, Operators.'}</p>`;
- if(!(S.u.role=='operator'&&w.mine))return hwReview(w);S.ow=w.id;return w.name=='Ageing'?agForm(w):HC[w.name]?hcForm(w):genForm(w)};
+ // Management/Admin see the entry form too (Entry / Review switch); other non-operators get the review.
+ const ad=S.u.role=='admin',tg=ad?`<div class="oe-chs" style="margin-bottom:8px">${[['e','Entry'],['r','Review']].map(([k,l])=>`<button type="button" class="oe-ch ${(S.hv||'e')==k?'on':''}" onclick="S.hv='${k}';draw()">${l}</button>`).join('')}</div>`:'';
+ if(!(S.u.role=='operator'&&w.mine)&&!(ad&&S.hv!='r'))return tg+hwReview(w);S.ow=w.id;return tg+(w.name=='Ageing'?agForm(w):HC[w.name]?hcForm(w):genForm(w))};
 // Dashboard: output against target per workplace for the chosen period, day by day, and entries still waiting for approval.
 V.hdash=()=>{const n=S.hn=S.hn||7,fr=iso(Date.now()-(n-1)*864e5),E=S.op.ents.filter(e=>e.date>=fr&&e.date<=TD),C=E.filter(e=>cnt('house',e.st)),sm=L=>L.reduce((a,e)=>a+e.actual,0);
  const ch=[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([k,l])=>`<button type="button" class="oe-ch ${n==k?'on':''}" onclick="S.hn=${k};draw()">${l}</button>`).join('');
