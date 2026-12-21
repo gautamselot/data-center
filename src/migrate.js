@@ -110,5 +110,7 @@ if(!q1("SELECT 1 x FROM kv WHERE k='disp_acl_1'")){const P='view,create,edit,aut
   if(u.mods!=null&&!String(u.mods).split(',').includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(Boolean).concat('disp').join(','),u.id);ex("DELETE FROM user_perm WHERE user_id=? AND mod='disp'",u.id);ex("INSERT INTO user_perm VALUES(?,'disp',?,?)",u.id,res,ps);audit('system','Dispatch access set for '+u.name+' ('+u.id+'): '+res+' = '+ps)}));ex("INSERT INTO kv VALUES('disp_acl_1','1')")}
 // Weighbridge on transfers (single-customer truck: required; shared truck: optional).
 {const c=cols('disp_transfers');['gross','tare','net'].forEach(k=>{if(!c.includes(k))ex(`ALTER TABLE disp_transfers ADD COLUMN ${k} REAL NOT NULL DEFAULT 0`)})}
+// Dispatch reminders: a staff member marks a day with no dispatches so it stops being reminded.
+db.exec('CREATE TABLE IF NOT EXISTS disp_nil(user_id TEXT NOT NULL,date TEXT NOT NULL,at TEXT,PRIMARY KEY(user_id,date))');
 }
 module.exports=migrate;

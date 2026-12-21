@@ -190,4 +190,10 @@ function dAddM(k){const b={kind:k,name:$('#mn_'+k).value};if(k=='cust'){b.exec=$
 // Customer row edit: Save writes category and executive together, then leaves edit mode.
 function dSaveC(n){const c=$('#ce_c').value,e=$('#ce_e').value;run(async()=>{await api('/api/disp/master/set',{kind:'cust',name:n,cat:c});await api('/api/disp/master/set',{kind:'cust',name:n,exec:e});dS().ce='';await dLoad();toast('Saved')})}
 function dSetI(n,v){run(async()=>{await api('/api/disp/master/set',{kind:'item',name:n,wt:v});await dLoad()})}
-function dDelM(k,n){ask('Remove '+n+'? Past entries keep the name.',()=>run(async()=>{await api('/api/disp/master/del',{kind:k,name:n});await dLoad()}),'Remove')}
+function dDelM(k,n){ask('Remove '+n+'? Past entries keep the name.',()=>run(async()=>{await api('/api/disp/master/del',{kind:k,name:n});await dLoad()}),'Remove')}// Reminder pop-up: days this user has not entered dispatches. Shown on opening the app and on returning to it, until each day is entered or marked "No dispatch".
+async function dPend(){if(!S.u||S.u.role=='operator'||$('#modal').style.display=='flex')return;let j;try{j=await api('/api/disp/pending')}catch(_){return}if(!j.dates.length)return;
+ const f=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+ show(`<b>${T('Dispatch entry pending')}</b><p class="sub" style="margin-top:6px">${T('Enter the dispatches for these days. If there was no dispatch on a day, mark it.')}</p>${j.dates.map(d=>`<div class="card" style="display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left"><b style="white-space:nowrap">${f(d)}</b><span style="display:flex;gap:6px;white-space:nowrap"><button class="btn s" onclick="dNil('${d}')">${T('No dispatch')}</button><button class="btn" onclick="dGoPend('${d}')">${T('Enter now')}</button></span></div>`).join('')}`)}
+function dGoPend(d){$('#modal').style.display='none';const p=dS();Object.assign(p,{date:d,lf:'',lt:''});go('dentry')}
+function dNil(d){run(async()=>{await api('/api/disp/nil',{date:d});$('#modal').style.display='none';toast('Marked: no dispatch');dPend()})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dPend()});
