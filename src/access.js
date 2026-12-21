@@ -24,4 +24,9 @@ function legacyPerms(u){const m=modsOf(u),o=[],H=u.dept=='Housing',wps=()=>q('SE
  if(m.includes('house')){if(u.sup&&H)o.push(['house','*','view,auth,reject']);wps().forEach(w=>o.push(['house',w,'create']))}
  return o}
 const isMgr=(u,dept,wp)=>has(u,modOfDept(dept),wp==null?'*':wp,'master'),wpd=id=>{const w=q1('SELECT * FROM workplaces WHERE id=?',+id);if(!w)bad('No such workplace',404);return w};
-module.exports={ALLM,modsOf,can,isMgr,wpd,PERMS,RANK,desig,DM,modOfDept,permsOf,has,setPerm,legacyPerms};
+// Operators and supervisors with machine or workplace assignments act only on their machines (a workplace without machines: the workplace) and on the people who report to them.
+const scoped=u=>u.role=='operator'&&!!q1('SELECT 1 x FROM op_workplace WHERE user_id=? UNION SELECT 1 FROM op_machine WHERE user_id=?',u.id,u.id);
+const inScope=(u,wp,mc,owner,oven)=>{if(!scoped(u)||owner==u.id||q1('SELECT 1 x FROM users WHERE id=? AND boss=?',owner,u.id))return true;
+ if(oven!=null)return!!q1('SELECT 1 x FROM op_machine o JOIN machines m ON m.id=o.machine_id WHERE o.user_id=? AND m.workplace_id=? AND m.name=?',u.id,wp,oven);
+ return!!(mc?q1('SELECT 1 x FROM op_machine WHERE user_id=? AND machine_id=?',u.id,mc):q1('SELECT 1 x FROM op_workplace WHERE user_id=? AND workplace_id=?',u.id,wp))};
+module.exports={scoped,inScope,ALLM,modsOf,can,isMgr,wpd,PERMS,RANK,desig,DM,modOfDept,permsOf,has,setPerm,legacyPerms};

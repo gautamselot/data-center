@@ -127,5 +127,8 @@ CREATE TABLE IF NOT EXISTS hc_age(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT
 CREATE INDEX IF NOT EXISTS hc_age_d ON hc_age(date)`);
 if(!q1('SELECT 1 x FROM hc_len'))ex('INSERT INTO hc_len VALUES(5500)');
 ex("INSERT OR IGNORE INTO workplaces(dept,name) SELECT 'Housing','Twist' WHERE EXISTS(SELECT 1 FROM departments WHERE name='Housing')");ex("UPDATE workplaces SET pos=7 WHERE dept='Housing' AND name='Twist'");
+// Machine assignments (many people per machine, many machines per person). Ageing ovens are the Ageing workplace's machines.
+db.exec('CREATE TABLE IF NOT EXISTS op_machine(user_id TEXT NOT NULL,machine_id INTEGER NOT NULL,PRIMARY KEY(user_id,machine_id))');
+{const a=q1("SELECT id FROM workplaces WHERE dept='Housing' AND name='Ageing'");if(a&&!q1('SELECT 1 x FROM machines WHERE workplace_id=?',a.id))['P10','P9','P6'].forEach(n=>ex('INSERT OR IGNORE INTO machines(workplace_id,name) VALUES(?,?)',a.id,n))}
 }
 module.exports=migrate;

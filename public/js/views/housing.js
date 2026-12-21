@@ -3,13 +3,15 @@
 const hwHead=(w,note)=>`<h1>${w.name}</h1>${note||w.target!=null?`<p class="sub">${note||""}${w.target==null?"":" Daily target: "+w.target+" pcs."}</p>`:""}`;
 const hwDS=()=>`<label style="margin-top:0">Date</label><input type="date" value="${S.od}" max="${TD}" onchange="S.od=this.value||TD;draw()"><div class="row"><div><label>Shift</label><select onchange="S.os=this.value;draw()"><option value="A" ${S.os=='A'?'selected':''}>Shift A (Day)</option><option value="B" ${S.os=='B'?'selected':''}>Shift B (Night)</option></select></div>
  <div><label>Work</label><div class="oe-chs">${[[0,'Regular'],[1,'OT']].map(([k,l])=>`<button type="button" class="oe-ch ${(S.ot||0)==k?'on':''}" onclick="S.ot=${k};draw()">${l}</button>`).join('')}</div></div></div>`;
-const hwMc=(w,d)=>{if(w.m.length&&!w.m.some(m=>m.id==S.om))S.om=w.m[0].id;return w.m.length?`<label>Machine</label><select onchange="S.om=+this.value;draw()" ${d||''}>${w.m.map(m=>`<option value="${m.id}" ${m.id==S.om?'selected':''}>${m.name}</option>`).join('')}</select>`:''};
+// Machines an operator/supervisor may use here: the ones assigned to them (none assigned = all).
+const hwMs=w=>{const my=w.m.filter(m=>(S.op.mm||[]).includes(m.id));return S.u.role=='operator'&&my.length?my:w.m};
+const hwMc=(w,d)=>{const ms=hwMs(w);if(ms.length&&!ms.some(m=>m.id==S.om))S.om=ms[0].id;return ms.length?`<label>Machine</label><select onchange="S.om=+this.value;draw()" ${d||''}>${ms.map(m=>`<option value="${m.id}" ${m.id==S.om?'selected':''}>${m.name}</option>`).join('')}</select>`:''};
 const hwCur=(w,mc)=>S.op.ents.find(e=>e.op==S.u.id&&e.date==S.od&&e.shift==S.os&&(e.ot||0)==(S.ot||0)&&e.wp==w.id&&e.mc==mc);
 const hcSecO=v=>'<option value="">Select</option>'+(S.op.sec||[]).map(([c,n])=>`<option value="${c}|${n}" ${c+'|'+n==v?'selected':''}>${c} · ${n} mm</option>`).join('');
 const hcU=r=>+String(r.sec||'').split('|')[1]||0,hcPb=r=>hcU(r)&&+r.cl?Math.floor(+r.cl/hcU(r)):0,
  hcNok=(F,r)=>F.rs&&r.p=='R'?F.rs.reduce((a,[k])=>a+(+(r.rs||{})[k]||0),0):+r.nok||0,hcOut=(F,r)=>r.p=='R'&&F.R.includes('pb')?(+r.ok||0)*hcPb(r):+r.ok||0;
 // ---- correction form (Flatness, Cutting, Press Brake, Hydraulic Press, Hand Press, Twist)
-function hcInit(w,mc){const k=[S.od,S.os,S.ot||0,w.id,mc].join('|');if(S.hc&&S.hc.k==k)return;const cur=hwCur(w,mc),F=HC[w.name];
+function hcInit(w,mc){const k=[S.od,S.os,S.ot||0,w.id,mc].join('|');if(S.hc&&S.hc.k==k)return;const cur=hwCur(w,mc),F=HCF[w.name];
  const rs=cur?(S.op.hr||[]).filter(r=>r.e==cur.id).map(r=>({p:r.p,sec:r.sec+'|'+r.unit,cl:r.cl||'',wt:r.wt||'',fl:r.cl||'',tl:r.tl||'',ok:r.ok,nok:r.nok,rs:JSON.parse(r.rs||'{}'),note:r.note||''})):[];
  S.hc={k,rows:rs.length?rs:[hcBlank('R')]};if(F.W&&!S.hc.rows.some(r=>r.p=='W'))S.hc.rows.push(hcBlank('W'))}
 const hcBlank=p=>({p,sec:'',cl:'',wt:'',fl:'',tl:'',ok:'',nok:'',rs:{},note:''});
@@ -23,7 +25,7 @@ const hcRow=(w,F,r,i,d)=>{const f=r.p=='W'?F.WF:F.R,n=(k,l,st)=>`<div><label>${l
  ${rz?`<label>Not OK pcs by reason</label><div class="hc-g">${F.rs.map(([k,t])=>`<div><label>${k} <small>(${t=='W'?'rework':'rejection'})</small></label><input type="number" min="0" step="1" inputmode="numeric" value="${r.rs[k]||''}" oninput="hcRs(${i},'${k}',this.value)" ${d}></div>`).join('')}</div>${F.rs.some(x=>x[0]=='Others')?`<label>Reason for Others</label><input maxlength="200" value="${lgEsc(r.note)}" oninput="S.hc.rows[${i}].note=this.value" ${d}>`:''}`:''}
  ${d?'':`<button class="btn s" style="margin-top:8px" onclick="hcDel(${i})">Remove row</button>`}</div>`};
 const hcTot=F=>S.hc.rows.reduce((a,r)=>a+hcOut(F,r),0);
-const hcForm=w=>{const F=HC[w.name],mc=w.m.length?(hwMc(w),S.om):0;hcInit(w,mc);const cur=hwCur(w,mc),lk=cur&&cur.st=='authorized',d=lk?'disabled':'',my=S.op.ents.filter(e=>e.op==S.u.id&&e.wp==w.id).slice(0,14);
+const hcForm=w=>{const F=HCF[w.name],mc=w.m.length?(hwMc(w),S.om):0;hcInit(w,mc);const cur=hwCur(w,mc),lk=cur&&cur.st=='authorized',d=lk?'disabled':'',my=S.op.ents.filter(e=>e.op==S.u.id&&e.wp==w.id).slice(0,14);
  const part=(p,t)=>`<h2>${t}</h2>${S.hc.rows.map((r,i)=>r.p==p?hcRow(w,F,r,i,d):'').join('')}${lk?'':`<button class="btn s" onclick="hcAdd('${p}')">Add row</button>`}`;
  return `${hwHead(w,F.R.includes('pb')?'Pcs per bar = full length divided by section length. Output counts OK full bars times pcs per bar.':'')}<div class="card">${hwDS()}${hwMc(w,d)}</div>
  ${part('R','Regular work')}${F.W?part('W',F.W):''}
@@ -32,17 +34,17 @@ const hcForm=w=>{const F=HC[w.name],mc=w.m.length?(hwMc(w),S.om):0;hcInit(w,mc);
  <h2>My recent entries</h2>${opTable(my,false)}`};
 function hcSet(i,k,v,re){S.hc.rows[i][k]=v;if(re)return draw();hcUpd(i)}
 function hcRs(i,k,v){S.hc.rows[i].rs[k]=v;hcUpd(i)}
-function hcUpd(i){const w=wpOf(S.ow),F=HC[w.name],r=S.hc.rows[i],t=$('#hct'+i),f=$('#hcf'+i),o=$('#hco');if(t)t.textContent=(+r.ok||0)+hcNok(F,r);if(f)f.textContent=hcOut(F,r);if(o)o.textContent=hcTot(F)}
+function hcUpd(i){const w=wpOf(S.ow),F=HCF[w.name],r=S.hc.rows[i],t=$('#hct'+i),f=$('#hcf'+i),o=$('#hco');if(t)t.textContent=(+r.ok||0)+hcNok(F,r);if(f)f.textContent=hcOut(F,r);if(o)o.textContent=hcTot(F)}
 function hcAdd(p){S.hc.rows.push(hcBlank(p));draw()}
 function hcDel(i){const p=S.hc.rows[i].p;S.hc.rows.splice(i,1);if(!S.hc.rows.some(r=>r.p==p)&&p=='R')S.hc.rows.push(hcBlank('R'));draw()}
 function hcSave(wp){const w=wpOf(wp),rs=S.hc.rows.filter(r=>r.sec||r.ok!==''||r.nok!==''||Object.values(r.rs).some(Boolean)||r.fl!==''||r.tl!=='');if(!rs.length)return toast('Add at least one row');
- if(rs.some(r=>!r.sec))return toast('Choose the section in every row');if(rs.some(r=>!((+r.ok||0)+hcNok(HC[w.name],r)>0)))return toast('Enter OK or Not OK pcs in every row');
+ if(rs.some(r=>!r.sec))return toast('Choose the section in every row');if(rs.some(r=>!((+r.ok||0)+hcNok(HCF[w.name],r)>0)))return toast('Enter OK or Not OK pcs in every row');
  run(async()=>{const j=await api('/api/hc/entry',{date:S.od,shift:S.os,ot:S.ot||0,wp,mc:w.m.length?S.om:0,rows:rs});S.hc=null;await load();toast('Entry saved: '+j.total+' pcs');draw()})}
 // Old Flatness rows (before the new form) stay viewable.
 const ffTable=fr=>`<div class="tw ot"><table class="ot"><tr><th>Shift</th><th>By</th><th>Section</th><th>C/L</th><th>PCS</th><th>WT/PC</th><th>O/P</th><th>Final pcs</th></tr>${fr.map(r=>`<tr><td>${r.shift}</td><td><small>${opIni(r.op)}</small></td><td>${r.sec} (${r.unit})</td><td>${r.cl}</td><td>${r.pcs}</td><td>${r.wt||'-'}</td><td>${r.opv||'-'}</td><td><b>${r.fin}</b></td></tr>`).join('')||'<tr><td colspan="8">No rows</td></tr>'}</table></div>`;
 // Row details of entries, for review.
 const hcTable=es=>{const E=Object.fromEntries(es.map(e=>[e.id,e])),R=(S.op.hr||[]).filter(r=>E[r.e]);if(!R.length)return '';
- return `<h2>Row details</h2>`+dtT('hct',[['sh','Shift'],['by','By'],['wp','Workplace'],['p','Work'],['sec','Section'],['len','Length'],['pb','Pcs/bar'],['wt','Wt/pc'],['ok','OK'],['nok','Not OK'],['rs','Reasons']],R.map(r=>{const e=E[r.e],w=wpOf(e.wp),F=HC[w&&w.name]||{},rs=JSON.parse(r.rs||'{}'),
+ return `<h2>Row details</h2>`+dtT('hct',[['sh','Shift'],['by','By'],['wp','Workplace'],['p','Work'],['sec','Section'],['len','Length'],['pb','Pcs/bar'],['wt','Wt/pc'],['ok','OK'],['nok','Not OK'],['rs','Reasons']],R.map(r=>{const e=E[r.e],w=wpOf(e.wp),F=HCF[w&&w.name]||{},rs=JSON.parse(r.rs||'{}'),
   len=r.p=='W'&&F.WF&&F.WF.includes('fl')?r.cl+' → '+r.tl:r.cl?r.cl+(r.tl?' → '+r.tl:''):'-',rt=Object.entries(rs).map(([k,v])=>k+' '+v).join(', ')+(r.note?' · '+r.note:'');
   return{w:['rs'],s:{sh:e.shift+(e.ot?' OT':''),by:opIni(e.op),wp:w?w.name:'-',p:r.p=='W'?F.W||'Rework':'Regular',sec:r.sec+' · '+r.unit,len,pb:r.pb||0,wt:r.wt||0,ok:r.ok,nok:r.nok||0,rs:rt},h:{by:`<small>${opIni(e.op)}</small>`,pb:r.pb||'-',wt:r.wt||'-',ok:`<b>${r.ok}</b>`,nok:r.nok||'-',rs:`<small>${lgEsc(rt)}</small>`}}}))};
 // ---- Ageing charge
@@ -61,7 +63,7 @@ const agForm=w=>{S.ow=w.id;const g=S.ag=S.ag||agBlank(),o=g.id&&(S.op.ag||[]).fi
  pl=g.reach_at&&st?agAdd(g.reach_at,st.hrs+(+g.xh||0)):'',L=(S.op.ag||[]).filter(a=>a.wp==w.id).slice(0,30);
  return `${hwHead(w,'One charge per oven load. The charge no is generated on save. Fill the out time when the charge comes out (any Ageing operator can).')}<div class="card">${hwDS()}</div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">${g.id?'Edit charge '+(o?o.cno:''):'New ageing charge'}</h2>
- <label>Oven</label><div class="oe-chs">${OVENS.map(x=>`<button type="button" class="oe-ch ${x==g.oven?'on':''}" ${g.id?'disabled':''} onclick="S.ag.oven='${x}';draw()">${x}</button>`).join('')}</div>
+ <label>Oven</label><div class="oe-chs">${hwMs(w).map(m=>m.name).map(x=>`<button type="button" class="oe-ch ${x==g.oven?'on':''}" ${g.id?'disabled':''} onclick="S.ag.oven='${x}';draw()">${x}</button>`).join('')}</div>
  <div class="row"><div><label>Ageing charge no</label><b style="display:block;padding-top:9px">${o?o.cno:g.oven?'QA/AG/'+g.oven+'/… (on save)':'Choose the oven'}</b></div><div><label>Manual charge no (optional)</label><input maxlength="40" value="${lgEsc(g.mno)}" oninput="S.ag.mno=this.value"></div>
  <div><label>Set temperature and time</label><select onchange="S.ag.aset=+this.value;draw()"><option value="">Select</option>${(S.op.aset||[]).map(a=>`<option value="${a.id}" ${a.id==g.aset?'selected':''}>${agSet(a)}</option>`).join('')}</select>${(S.op.aset||[]).length?'':'<small>Ask the HOD to add it in Operators, Housing masters.</small>'}</div></div>
  <h2>Material details</h2>${g.mat.map((r,i)=>`<div class="card hc-r"><div class="hc-g"><div><label>Section no</label><select onchange="S.ag.mat[${i}].sec=this.value;draw()">${hcSecO(r.sec)}</select></div>
@@ -93,9 +95,9 @@ const hwReview=w=>{const es=S.op.ents.filter(e=>e.wp==w.id&&e.date==S.od),fr=(S.
  return `${hwHead(w,'Entries for the selected day.')}<div class="card"><label style="margin-top:0">Date</label><input type="date" value="${S.od}" max="${TD}" onchange="S.od=this.value||TD;draw()"></div><h2>Entries</h2>${opTable(es,true)}${hcTable(es)}${fr.length?`<h2>Flatness rows (old form)</h2>${ffTable(fr)}`:''}`};
 V.hw=id=>{const w=wpOf(id);S.od=S.od||TD;S.os=S.os||'A';
  if(!w)return `<h1>Housing Correction</h1><p class="sub">${S.u.role=='operator'?'No workplace is assigned to you yet. Ask your HOD to assign one.':'No workplaces yet. Add them in User Management, Operators.'}</p>`;
- // Management/Admin see the entry form too (Entry / Review switch); other non-operators get the review.
- const ad=S.u.role=='admin',tg=ad?`<div class="oe-chs" style="margin-bottom:8px">${[['e','Entry'],['r','Review']].map(([k,l])=>`<button type="button" class="oe-ch ${(S.hv||'e')==k?'on':''}" onclick="S.hv='${k}';draw()">${l}</button>`).join('')}</div>`:'';
- if(!(S.u.role=='operator'&&w.mine)&&!(ad&&S.hv!='r'))return tg+hwReview(w);S.ow=w.id;return tg+(w.name=='Ageing'?agForm(w):HC[w.name]?hcForm(w):genForm(w))};
+ // Operators: entry on their machines. Supervisors (on their machines), HODs and Management: Entry / Review switch. Anyone else: review.
+ const ad=S.u.role=='admin'||S.u.role=='hod',op=S.u.role=='operator'&&w.mine,sw=ad||(op&&S.u.sup),tg=sw?`<div class="oe-chs" style="margin-bottom:8px">${[['e','Entry'],['r','Review']].map(([k,l])=>`<button type="button" class="oe-ch ${(S.hv||'e')==k?'on':''}" onclick="S.hv='${k}';draw()">${l}</button>`).join('')}</div>`:'';
+ if(!(op||ad)||(sw&&S.hv=='r'))return tg+hwReview(w);S.ow=w.id;return tg+(w.name=='Ageing'?agForm(w):HCF[w.name]?hcForm(w):genForm(w))};
 // Dashboard: output against target per workplace for the chosen period, day by day, and entries still waiting for approval.
 V.hdash=()=>{const n=S.hn=S.hn||7,fr=iso(Date.now()-(n-1)*864e5),E=S.op.ents.filter(e=>e.date>=fr&&e.date<=TD),C=E.filter(e=>cnt('house',e.st)),sm=L=>L.reduce((a,e)=>a+e.actual,0);
  const ch=[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([k,l])=>`<button type="button" class="oe-ch ${n==k?'on':''}" onclick="S.hn=${k};draw()">${l}</button>`).join('');

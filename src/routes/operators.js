@@ -1,6 +1,6 @@
 'use strict';
 // Operator module: workplaces, machines, targets, assignments, operator entries, authorization.
-const {db,q,q1,ex}=require('../db');const {HC,OVENS,XR}=require('../config');const SEC=require('../sections');
+const {db,q,q1,ex}=require('../db');const {HC,XR}=require('../config');const SEC=require('../sections');
 const {now,today,audit,bad}=require('../util');
 const {isMgr,can,wpd,has,setPerm}=require('../access');const {newSt}=require('../approval');
 const {route}=require('../router');const {notifyMgmt}=require('../push');
@@ -11,16 +11,20 @@ route('POST','/api/op/target','any',(u,b)=>{const w=wpd(b.wp);if(!isMgr(u,w.dept
 route('POST','/api/op/assign','any',(u,b)=>{const w=wpd(b.wp);if(!isMgr(u,w.dept,w.id))bad('Not allowed',403);const t=q1('SELECT * FROM users WHERE id=?',b.user);if(!t||t.role!='operator'||t.dept!=w.dept)bad('The operator and the workplace must be in the same department');
  const on=!q1('SELECT 1 x FROM op_workplace WHERE user_id=? AND workplace_id=?',t.id,w.id);if(on)ex('INSERT INTO op_workplace VALUES(?,?)',t.id,w.id);else ex('DELETE FROM op_workplace WHERE user_id=? AND workplace_id=?',t.id,w.id);setPerm(t.id,'house',w.id,'create',on);audit(u.id,`Changed workplaces for ${t.id}`);return{ok:1}});
 const dte=s=>{s=String(s||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||s>today())bad('Invalid or future date');return s},shf=b=>{if(!['A','B'].includes(b.shift))bad('Choose a shift');return b.ot?1:0};// shift A/B, plus ot 0 Regular / 1 OT
-const opw=(u,w)=>{if(!w)bad('No such workplace',404);if(u.role=='admin'&&can(u,'house'))return;if(u.role!='operator'||!can(u,'house'))bad('Only operators, Management and Admin use this form',403);if(!has(u,'house',w.id,'create'))bad('This workplace is not assigned to you',403)};// Management/Admin may enter for any workplace
+const opw=(u,w)=>{if(!w)bad('No such workplace',404);if(u.role=='admin'&&can(u,'house'))return;if(u.role=='hod'&&has(u,'house',w.id,'view'))return;if(u.role!='operator'||!can(u,'house'))bad('Only operators, supervisors, HODs and Management use this form',403);if(!has(u,'house',w.id,'create'))bad('This workplace is not assigned to you',403)};// Management may enter anywhere, an HOD where they can view
+// Machines assigned to an operator/supervisor in a workplace (none = all machines there). One person works one shift a day (A or B), never both.
+const myMc=(u,w)=>u.role=='operator'?q('SELECT m.id,m.name FROM op_machine o JOIN machines m ON m.id=o.machine_id WHERE o.user_id=? AND m.workplace_id=?',u.id,w.id):[];
+const pickMc=(u,w,b,date)=>{const ms=q('SELECT id FROM machines WHERE workplace_id=?',w.id);let mc=0;if(ms.length){mc=+b.mc;if(!ms.some(x=>x.id==mc))bad('Choose a machine')}const my=myMc(u,w);if(my.length&&!my.some(m=>m.id==mc))bad('This machine is not assigned to you',403);
+ if(u.role=='operator'&&q1('SELECT 1 x FROM op_entries WHERE date=? AND operator=? AND shift<>?',date,u.id,b.shift))bad('You already have an entry in the other shift on this date. One person cannot work both shifts.');return mc};
 route('POST','/api/op/entry','any',(u,b)=>{const date=dte(b.date),ot=shf(b),w=q1('SELECT * FROM workplaces WHERE id=?',+b.wp);opw(u,w);
- const ms=q('SELECT id FROM machines WHERE workplace_id=?',w.id);let mc=0;if(ms.length){mc=+b.mc;if(!ms.some(x=>x.id==mc))bad('Choose a machine')}
+ const mc=pickMc(u,w,b,date);
  const a=Math.round(+b.actual);if(!isFinite(a)||a<0)bad('Enter the actual output');
  const o=q1('SELECT status FROM op_entries WHERE date=? AND shift=? AND ot=? AND workplace_id=? AND machine_id=? AND operator=?',date,b.shift,ot,w.id,mc,u.id);if(o&&o.status=='authorized')bad('This entry is authorized and locked. Ask your supervisor or HOD.',403);
  ex('INSERT INTO op_entries(date,shift,ot,workplace_id,machine_id,operator,actual,target,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(date,shift,ot,workplace_id,machine_id,operator) DO UPDATE SET actual=excluded.actual,target=excluded.target,entered_at=excluded.entered_at,status=excluded.status,lvl=0,appr=NULL,rej=NULL',date,b.shift,ot,w.id,mc,u.id,a,w.target,now(),newSt('house'));
  audit(u.id,`Operator entry ${date} ${b.shift} ${w.name} = ${a}`);notifyMgmt(u,'house',`${w.name} entry ${o?'updated':'saved'}`,`${date} · Shift ${b.shift} · ${a}`,`o-${date}-${b.shift}-${w.id}-${u.id}`);return{ok:1}});
 // Housing Correction rows (config HC in src/config.js). Output = OK pcs; Flatness regular OK pcs are full bars, so they count x pcs per bar.
 route('POST','/api/hc/entry','any',(u,b)=>{const date=dte(b.date),ot=shf(b),w=q1('SELECT * FROM workplaces WHERE id=?',+b.wp);opw(u,w);const F=HC[w.name];if(!F)bad('This workplace has no correction form');
- const ms=q('SELECT id FROM machines WHERE workplace_id=?',w.id);let mc=0;if(ms.length){mc=+b.mc;if(!ms.some(x=>x.id==mc))bad('Choose a machine')}
+ const mc=pickMc(u,w,b,date);
  const K=[date,b.shift,ot,w.id,mc,u.id],o=q1('SELECT status FROM op_entries WHERE date=? AND shift=? AND ot=? AND workplace_id=? AND machine_id=? AND operator=?',...K);if(o&&o.status=='authorized')bad('This entry is authorized and locked. Ask your supervisor or HOD.',403);
  const L=q('SELECT len FROM hc_len').map(x=>x.len),int=v=>{const x=Math.round(+v||0);if(!(x>=0))bad('Pcs cannot be negative');return x};
  const rows=(Array.isArray(b.rows)?b.rows:[]).slice(0,60).map(r=>{const p=r.p=='W'&&F.W?'W':'R',f=p=='W'?F.WF:F.R,[c,n]=String(r.sec||'').split('|'),s=SEC.find(x=>x[0]==c&&x[1]==+n);if(!s)bad('Choose the section in every row');
@@ -47,7 +51,7 @@ const TM=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,tm=(v,m,req)=>{v=String(v||'');if(!v&
 const agw=(u,id)=>{const w=q1('SELECT * FROM workplaces WHERE id=?',+id);if(!w||w.name!='Ageing')bad('Choose the Ageing workplace');if(!has(u,'house',w.id,'edit'))opw(u,w);return w};
 route('POST','/api/hc/age','any',(u,b)=>{const w=agw(u,b.wp),o=b.id?q1('SELECT * FROM hc_age WHERE id=?',+b.id):null;if(b.id&&!o)bad('No such charge',404);const ed=has(u,'house',w.id,'edit');
  if(o&&o.status=='authorized'&&!ed)bad('This charge is authorized and locked',403);
- const date=dte(b.date),ot=shf(b),oven=String(b.oven||'');if(!OVENS.includes(oven))bad('Choose the oven');if(o&&o.oven!=oven)bad('The oven of a charge cannot change. Delete it and enter it again.');
+ const date=dte(b.date),ot=shf(b),oven=String(b.oven||''),my=myMc(u,w);if(!q1('SELECT 1 x FROM machines WHERE workplace_id=? AND name=?',w.id,oven))bad('Choose the oven');if(my.length&&!my.some(m=>m.name==oven))bad('This oven is not assigned to you',403);if(o&&o.oven!=oven)bad('The oven of a charge cannot change. Delete it and enter it again.');
  const st=q1('SELECT * FROM hc_aset WHERE id=?',+b.aset);if(!st)bad('Choose the set temperature and time');const kg=Object.fromEntries(q('SELECT sec,kgm FROM hc_secwt').map(x=>[x.sec,x.kgm]));
  const mat=(Array.isArray(b.mat)?b.mat:[]).slice(0,30).map(r=>{const[c,n]=String(r.sec||'').split('|'),s=SEC.find(x=>x[0]==c&&x[1]==+n);if(!s)bad('Choose the section in every material row');const cl=+r.cl,pcs=Math.round(+r.pcs);if(!(cl>0&&pcs>0))bad('Enter the cut length and pcs in every material row');
   return{sec:s[0],unit:s[1],cl,pcs,racks:Math.max(0,Math.round(+r.racks||0)),wpc:kg[s[0]]?Math.round(kg[s[0]]*cl)/1000:0}});if(!mat.length)bad('Add the material details');
@@ -60,3 +64,20 @@ route('POST','/api/hc/age','any',(u,b)=>{const w=agw(u,b.wp),o=b.id?q1('SELECT *
  audit(u.id,`Ageing charge ${o?'updated':'saved'} ${cno} ${pcs} pcs`);notifyMgmt(u,'house',`Ageing charge ${o?'updated':'saved'}`,`${cno} · ${pcs} pcs${b.out_at?' · out '+String(b.out_at).replace('T',' '):''}`,`ag-${cno}`);return{ok:1,cno}});
 route('POST','/api/hc/age/del','any',(u,b)=>{const o=q1('SELECT * FROM hc_age WHERE id=?',+b.id);if(!o)bad('No such charge',404);const ed=has(u,'house',o.workplace_id,'edit');
  if(!ed&&(o.operator!=u.id||o.status=='authorized'))bad('You can delete only your own charge before it is authorized',403);ex('DELETE FROM hc_age WHERE id=?',o.id);audit(u.id,`Deleted ageing charge ${o.cno}`);return{ok:1}});
+// Machines: rename or remove (only when nothing was entered on it). Renaming an oven renames it on its ageing charges too.
+route('POST','/api/op/machine/set','any',(u,b)=>{const m=q1('SELECT * FROM machines WHERE id=?',+b.id);if(!m)bad('No such machine',404);const w=wpd(m.workplace_id);if(!isMgr(u,w.dept,w.id))bad('Not allowed',403);
+ if(b.del){if(q1('SELECT 1 x FROM op_entries WHERE machine_id=?',m.id)||q1('SELECT 1 x FROM hc_age WHERE workplace_id=? AND oven=?',w.id,m.name))bad('This machine has entries, so it cannot be removed. Rename it instead.');
+  ex('DELETE FROM op_machine WHERE machine_id=?',m.id);ex('DELETE FROM machines WHERE id=?',m.id);audit(u.id,`Removed machine ${m.name} from ${w.name}`);return{ok:1}}
+ const n=String(b.name||'').trim().slice(0,60);if(!n)bad('Enter a machine name');if(q1('SELECT 1 x FROM machines WHERE workplace_id=? AND name=? AND id<>?',w.id,n,m.id))bad('That machine already exists');
+ ex('UPDATE machines SET name=? WHERE id=?',n,m.id);ex('UPDATE hc_age SET oven=? WHERE workplace_id=? AND oven=?',n,w.id,m.name);audit(u.id,`Renamed machine ${m.name} to ${n} (${w.name})`);return{ok:1}});
+// Assign or unassign a person (operator or supervisor) to a machine. Their workplace follows: assigned while any of its machines is.
+route('POST','/api/op/massign','any',(u,b)=>{const m=q1('SELECT * FROM machines WHERE id=?',+b.mc);if(!m)bad('No such machine',404);const w=wpd(m.workplace_id);if(!isMgr(u,w.dept,w.id))bad('Not allowed',403);
+ const t=q1('SELECT * FROM users WHERE id=?',b.user);if(!t||t.role!='operator'||t.dept!=w.dept)bad('The person and the machine must be in the same department');
+ const on=!q1('SELECT 1 x FROM op_machine WHERE user_id=? AND machine_id=?',t.id,m.id);if(on)ex('INSERT INTO op_machine VALUES(?,?)',t.id,m.id);else ex('DELETE FROM op_machine WHERE user_id=? AND machine_id=?',t.id,m.id);
+ const any=!!q1('SELECT 1 x FROM op_machine o JOIN machines m ON m.id=o.machine_id WHERE o.user_id=? AND m.workplace_id=?',t.id,w.id);
+ if(any)ex('INSERT OR IGNORE INTO op_workplace VALUES(?,?)',t.id,w.id);else ex('DELETE FROM op_workplace WHERE user_id=? AND workplace_id=?',t.id,w.id);setPerm(t.id,'house',w.id,'create',any);
+ audit(u.id,`${on?'Assigned':'Unassigned'} ${t.id} ${on?'to':'from'} ${w.name} · ${m.name}`);return{ok:1}});
+// Reports to: operator -> supervisor, HOD or Management; supervisor -> HOD or Management.
+route('POST','/api/op/boss','any',(u,b)=>{const t=q1('SELECT * FROM users WHERE id=?',b.user);if(!t||t.role!='operator'||!isMgr(u,t.dept||'Housing'))bad('Not allowed',403);const bo=String(b.boss||'');
+ if(bo){const x=q1('SELECT * FROM users WHERE id=? AND active=1',bo);if(!x||x.id==t.id||(x.role=='operator'&&(!x.sup||t.sup)))bad('Choose a supervisor or HOD from the list')}
+ ex('UPDATE users SET boss=? WHERE id=?',bo||null,t.id);audit(u.id,`${t.id} reports to ${bo||'nobody'}`);return{ok:1}});
