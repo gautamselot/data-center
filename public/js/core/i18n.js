@@ -1,5 +1,6 @@
 // Hindi for users with lang='hi'. Missing strings stay English; add them to HI as needed.
 const HI={
+'Dispatch entry pending':'डिस्पैच एंट्री बाकी है','Enter the dispatches for these days. If there was no dispatch on a day, mark it.':'इन दिनों की डिस्पैच एंट्री करें। अगर किसी दिन डिस्पैच नहीं हुआ, तो उसे मार्क करें।','No dispatch':'डिस्पैच नहीं हुआ','Enter now':'अभी एंट्री करें',
 'Home':'होम','My account':'मेरा खाता','Sign out':'साइन आउट','Data entry':'डेटा एंट्री','Entry':'एंट्री',
 'Daily entry':'दैनिक एंट्री','Date':'तारीख','Press':'प्रेस','Status':'स्थिति','Saved':'सेव हुआ','Locked':'लॉक','not entered':'एंट्री नहीं हुई',
 'Shift A (Day)':'शिफ्ट A (दिन)','Shift B (Night)':'शिफ्ट B (रात)','Total':'कुल','Daily allowable limit':'दैनिक अनुमत सीमा',

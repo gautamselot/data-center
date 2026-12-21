@@ -56,6 +56,9 @@ route('POST','/api/disp/bal','any',(u,b)=>{gate(u);if(!cc(u,'BAL'))bad('You cann
  db.exec('BEGIN');try{const old=ids.map((id,i)=>{const r=own(u,'disp_bal',id);if(!i)by=r.entered_by;ex('DELETE FROM disp_bal WHERE id=?',id);return r});if(old.length&&old.every(r=>r.status=='authorized'))st='authorized';
   L.forEach(l=>ex('INSERT INTO disp_bal(date,loc,cust,item,pcs,wt,doc,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?)',date,loc,cu||null,l.item,l.pcs,l.wt,doc,by,now(),st));db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  audit(u.id,`BAL dispatch ${ids.length?'updated':'saved'} ${date} doc ${doc||'-'} ${L.length} item(s) ${L.reduce((a,l)=>a+l.pcs,0)} pcs`);nt(u,`BAL dispatch ${ids.length?'updated':'entered'}`,`${date} · ${loc}${cu?' · '+cu:''} · doc ${doc||'-'} · ${L.reduce((a,l)=>a+l.pcs,0)} pcs`);return{ok:1}});
+// Reminders: days this user has not entered yet; mark one as "No dispatch".
+route('GET','/api/disp/pending','any',u=>({dates:require('../dispremind').pend(u)}));
+route('POST','/api/disp/nil','any',(u,b)=>{gate(u);const d=dt(b.date);if(!require('../dispremind').pend(u).includes(d))bad('This day is not pending');ex('INSERT OR IGNORE INTO disp_nil(user_id,date,at) VALUES(?,?,?)',u.id,d,now());audit(u.id,`Dispatch: marked no dispatch on ${d}`);nt(u,'No dispatch marked',d);return{ok:1}});
 route('POST','/api/disp/delete','any',(u,b)=>{gate(u);const t=b.kind=='b'?'disp_bal':b.kind=='t'?'disp_transfers':'disp_entries',ids=(t=='disp_bal'&&Array.isArray(b.ids)&&b.ids.length?b.ids:[b.id]).map(Number).filter(Boolean).slice(0,200);if(!ids.length)bad('No such entry',404);
  db.exec('BEGIN');try{ids.forEach(id=>{own(u,t,id);ex(`DELETE FROM ${t} WHERE id=?`,id)});db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  audit(u.id,`Deleted ${t=='disp_bal'?'BAL ':t=='disp_transfers'?'transfer ':''}dispatch #${ids.join(',')}`);return{ok:1}});
