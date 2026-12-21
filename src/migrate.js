@@ -112,5 +112,20 @@ if(!q1("SELECT 1 x FROM kv WHERE k='disp_acl_1'")){const P='view,create,edit,aut
 {const c=cols('disp_transfers');['gross','tare','net'].forEach(k=>{if(!c.includes(k))ex(`ALTER TABLE disp_transfers ADD COLUMN ${k} REAL NOT NULL DEFAULT 0`)})}
 // Dispatch reminders: a staff member marks a day with no dispatches so it stops being reminded.
 db.exec('CREATE TABLE IF NOT EXISTS disp_nil(user_id TEXT NOT NULL,date TEXT NOT NULL,at TEXT,PRIMARY KEY(user_id,date))');
+// Housing Correction v2 (sheet "Housing Correction Latest"): Regular/OT on top of shift A/B. op_entries is rebuilt once with an ot column in its unique key; every row and id is copied.
+if(!cols('op_entries').includes('ot')){const C=cols('op_entries').join(',');db.exec('BEGIN');try{const n=q1('SELECT COUNT(*) c FROM op_entries').c;
+ db.exec(`CREATE TABLE op_entries_new(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,shift TEXT NOT NULL CHECK(shift IN('A','B')),ot INTEGER NOT NULL DEFAULT 0,workplace_id INTEGER NOT NULL,machine_id INTEGER NOT NULL DEFAULT 0,operator TEXT NOT NULL,actual REAL NOT NULL CHECK(actual>=0),target REAL,status TEXT NOT NULL DEFAULT 'pending',entered_at TEXT,authorized_by TEXT,authorized_at TEXT,lvl INTEGER NOT NULL DEFAULT 0,appr TEXT,rej TEXT,UNIQUE(date,shift,ot,workplace_id,machine_id,operator))`);
+ db.exec(`INSERT INTO op_entries_new(${C}) SELECT ${C} FROM op_entries`);if(q1('SELECT COUNT(*) c FROM op_entries_new').c!=n)throw new Error('op_entries copy mismatch');
+ db.exec('DROP TABLE op_entries;ALTER TABLE op_entries_new RENAME TO op_entries');db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
+// Entry rows (part R regular / W rework; rs = JSON {reason:pcs}), masters (full lengths, ageing set temp/time, section kg per metre) and ageing charges.
+db.exec(`CREATE TABLE IF NOT EXISTS hc_rows(id INTEGER PRIMARY KEY AUTOINCREMENT,entry_id INTEGER NOT NULL,part TEXT NOT NULL DEFAULT 'R',sec TEXT,unit REAL NOT NULL DEFAULT 0,cl REAL NOT NULL DEFAULT 0,tl REAL NOT NULL DEFAULT 0,pb INTEGER NOT NULL DEFAULT 0,wt REAL NOT NULL DEFAULT 0,ok INTEGER NOT NULL DEFAULT 0,nok INTEGER NOT NULL DEFAULT 0,rs TEXT,note TEXT);
+CREATE INDEX IF NOT EXISTS hc_rows_e ON hc_rows(entry_id);
+CREATE TABLE IF NOT EXISTS hc_len(len REAL PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS hc_aset(id INTEGER PRIMARY KEY AUTOINCREMENT,temp REAL NOT NULL,rng REAL NOT NULL DEFAULT 0,hrs REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS hc_secwt(sec TEXT PRIMARY KEY,kgm REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS hc_age(id INTEGER PRIMARY KEY AUTOINCREMENT,date TEXT NOT NULL,shift TEXT NOT NULL,ot INTEGER NOT NULL DEFAULT 0,workplace_id INTEGER NOT NULL,operator TEXT NOT NULL,oven TEXT NOT NULL,fy TEXT NOT NULL,seq INTEGER NOT NULL,cno TEXT NOT NULL,mno TEXT,set_temp REAL,set_rng REAL,set_hrs REAL,mat TEXT NOT NULL,wt REAL NOT NULL DEFAULT 0,pcs INTEGER NOT NULL DEFAULT 0,start_at TEXT NOT NULL,t_empty REAL,t_load REAL,reach_at TEXT,soak1 REAL,soak2 REAL,xh REAL NOT NULL DEFAULT 0,xr TEXT,out_at TEXT,edited_by TEXT,entered_at TEXT,status TEXT NOT NULL DEFAULT 'submitted',lvl INTEGER NOT NULL DEFAULT 0,appr TEXT,rej TEXT,auth_by TEXT,auth_at TEXT,UNIQUE(oven,fy,seq));
+CREATE INDEX IF NOT EXISTS hc_age_d ON hc_age(date)`);
+if(!q1('SELECT 1 x FROM hc_len'))ex('INSERT INTO hc_len VALUES(5500)');
+ex("INSERT OR IGNORE INTO workplaces(dept,name) SELECT 'Housing','Twist' WHERE EXISTS(SELECT 1 FROM departments WHERE name='Housing')");ex("UPDATE workplaces SET pos=7 WHERE dept='Housing' AND name='Twist'");
 }
 module.exports=migrate;

@@ -7,11 +7,13 @@ const pub=(u,full)=>({dg:desig(u),asst:u.asst?1:0,loc:u.loc||'',boss:u.boss||'',
 function opState(u){const asg={};q('SELECT * FROM op_workplace').forEach(a=>(asg[a.user_id]=asg[a.user_id]||[]).push(a.workplace_id));const mine=asg[u.id]||[];
  const P=(w,p)=>has(u,modOfDept(w.dept),w.id,p);let wps=q('SELECT * FROM workplaces ORDER BY pos,id').filter(w=>P(w,'view')||P(w,'create'));const vw=new Set(wps.filter(w=>P(w,'view')).map(w=>w.id));
  wps=wps.map(w=>({id:w.id,dept:w.dept,name:w.name,target:w.target,mine:mine.includes(w.id)?1:0,m:q('SELECT id,name FROM machines WHERE workplace_id=? ORDER BY id',w.id)}));
- const ids=wps.map(w=>w.id);let ents=[],fr=[];
+ const ids=wps.map(w=>w.id);let ents=[],fr=[],hr=[],ag=[];
  if(ids.length){const V=ids.filter(i=>vw.has(i)),O=ids.filter(i=>!vw.has(i)),L=ids.join(','),oc=` AND (workplace_id IN(${V.join(',')||0}) OR (workplace_id IN(${O.join(',')||0}) AND operator=?))`,oa=[u.id];
-  ents=q(`SELECT id,date,shift,workplace_id wp,machine_id mc,operator op,actual,target,status st,authorized_by ab,lvl,appr,rej FROM op_entries WHERE workplace_id IN(${L})${oc} ORDER BY date DESC,id DESC LIMIT 600`,...oa);
-  fr=q(`SELECT id,date,shift,workplace_id wp,operator op,section sec,unit,cl,pcs,wt,opv,fin FROM flat_rows WHERE workplace_id IN(${L})${oc} ORDER BY date DESC,id LIMIT 1500`,...oa)}
- return{depts:q('SELECT name FROM departments ORDER BY name').map(x=>x.name),wps,asg,ents,fr,sec:SECTIONS}}
+  ents=q(`SELECT id,date,shift,ot,workplace_id wp,machine_id mc,operator op,actual,target,status st,authorized_by ab,lvl,appr,rej FROM op_entries WHERE workplace_id IN(${L})${oc} ORDER BY date DESC,id DESC LIMIT 600`,...oa);
+  fr=q(`SELECT id,date,shift,workplace_id wp,operator op,section sec,unit,cl,pcs,wt,opv,fin FROM flat_rows WHERE workplace_id IN(${L})${oc} ORDER BY date DESC,id LIMIT 1500`,...oa);
+  hr=ents.length?q(`SELECT entry_id e,part p,sec,unit,cl,tl,pb,wt,ok,nok,rs,note FROM hc_rows WHERE entry_id IN(${ents.map(e=>e.id).join(',')}) ORDER BY id`):[];
+  ag=q(`SELECT *,workplace_id wp,status st FROM hc_age WHERE workplace_id IN(${L})${oc} ORDER BY start_at DESC,id DESC LIMIT 300`,...oa)}
+ return{depts:q('SELECT name FROM departments ORDER BY name').map(x=>x.name),wps,asg,ents,fr,hr,ag,sec:SECTIONS,hlen:q('SELECT len FROM hc_len ORDER BY len').map(x=>x.len),aset:q('SELECT * FROM hc_aset ORDER BY id'),secwt:q('SELECT * FROM hc_secwt')}}
 const rules=()=>Object.fromEntries(q('SELECT * FROM appr_rule').map(r=>[r.mod,{req:r.req,levels:String(r.levels).split(','),strict:r.strict}]));
 function state(u){const pb=x=>pub(x,!!u.super||x.id==u.id);if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHERE dept=? AND role='operator' ORDER BY rowid",u.dept).map(pb):[];if(!us.some(x=>x.id==u.id))us.unshift(pb(u));return{users:us,dflt:{},tgo:{},ents:{},audit:[],rules:rules(),op:opState(u)}}
  // Press entries only for presses this user may see (View, Create or Reports).

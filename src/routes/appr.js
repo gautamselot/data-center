@@ -6,6 +6,9 @@ const log=(u,m,ref,act,o,reason)=>{ex('INSERT INTO appr_log(mod,ref,act,lvl,by,r
 function act(u,b){const m=String(b.mod||''),ref=String(b.ref||''),a=String(b.act||''),reason=String(b.reason||'').trim();
  if(m=='press'){const[d,p]=ref.split('|'),e=q1('SELECT * FROM entry_meta WHERE date=? AND press=?',d,p);if(!e)bad('No such entry',404);
   const o=decide(u,m,{st:e.status,lvl:e.lvl,appr:e.appr,owner:e.entered_by,res:p},a,reason);ex('UPDATE entry_meta SET status=?,lvl=?,appr=?,rej=? WHERE date=? AND press=?',o.st,o.lvl,o.appr,o.rej,d,p);log(u,m,ref,a,o,reason);return o}
+ if(m=='house'&&ref.startsWith('ag:')){const e=q1('SELECT * FROM hc_age WHERE id=?',+ref.slice(3));if(!e)bad('No such charge',404);// ageing charge
+  const o=decide(u,m,{st:e.status,lvl:e.lvl,appr:e.appr,owner:e.operator,res:e.workplace_id},a,reason),au=o.st=='authorized';
+  ex('UPDATE hc_age SET status=?,lvl=?,appr=?,rej=?,auth_by=?,auth_at=? WHERE id=?',o.st,o.lvl,o.appr,o.rej,au?u.id:null,au?now():null,e.id);log(u,m,`Ageing charge ${e.cno} #${e.id}`,a,o,reason);return o}
  if(m=='house'){const e=q1('SELECT * FROM op_entries WHERE id=?',+ref);if(!e)bad('No such entry',404);
   const o=decide(u,m,{st:e.status,lvl:e.lvl,appr:e.appr,owner:e.operator,res:e.workplace_id},a,reason),au=o.st=='authorized';
   ex('UPDATE op_entries SET status=?,lvl=?,appr=?,rej=?,authorized_by=?,authorized_at=? WHERE id=?',o.st,o.lvl,o.appr,o.rej,au?u.id:null,au?now():null,e.id);

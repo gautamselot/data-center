@@ -14,3 +14,5 @@
 .ff td{display:block;padding:0;border:0;white-space:normal}.ff td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);font-weight:600}
 .ff td:first-child{grid-column:1/-1}.ff td input,.ff td select{width:100%}.ff td:last-child::before{content:none}
 }
+.hc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 10px}.hc-g label{margin-top:6px}.hc-r{margin-top:10px}
+@media(max-width:640px){.hc-g{grid-template-columns:1fr 1fr}}
