@@ -13,6 +13,8 @@ const LOC=['Bhalwani','Supa'],lc=v=>{if(!LOC.includes(v))bad('Choose the locatio
 const ct=v=>{v=String(v||'');if(v&&![...CATS,'BAL'].includes(v))bad('Invalid category');return v||null};
 // Alert the management logins (MGT) and the super admin who see Dispatch, like press entries.
 const nt=(u,title,body)=>notify(q("SELECT * FROM users WHERE active=1 AND role='admin'").filter(x=>x.id!=u.id&&can(x,'disp')).map(x=>x.id),{title,body:`${body} · by ${u.ini||u.name}`.slice(0,200),url:'/',tag:'d'+Date.now()});
+// Weighbridge gross/tare: required for a single-customer truck, optional when several customers share the truck (b.multi).
+const wb=b=>{const g=nn(b.gross||0,'Invalid gross'),t=nn(b.tare||0,'Invalid tare');if(!b.multi&&!(g>0&&t>0))bad('Enter the weighbridge gross and tare');if(t>g)bad('Tare cannot be more than gross');return[g,t,Math.round((g-t)*100)/100]};
 const rw=v=>Math.round(nn(v||0,'Invalid weight')*1000)/1000;
 route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('from')||today(),t=res.query.get('to')||f;if(!D.test(f)||!D.test(t))bad('Invalid dates');
  // Customers: only those of the categories the user has; all of them with every category or Transfers (transfers use any customer).
@@ -20,24 +22,24 @@ route('GET','/api/disp/data','any',(u,b,res)=>{gate(u);const f=res.query.get('fr
  return{cust:q('SELECT abbr,exec,cat FROM disp_customers ORDER BY abbr COLLATE NOCASE').filter(x=>all||A.includes(x.cat)),items:q('SELECT name,wt FROM disp_items ORDER BY name COLLATE NOCASE'),execs:q('SELECT name,phone FROM disp_execs ORDER BY name COLLATE NOCASE'),
   ents:q('SELECT id,date,loc,cat,unit,cust,exec,bundles,qty,gross,tare,net,entered_by who,status st,lvl,appr,rej FROM disp_entries WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,r.cat)||(cc(u,r.cat)&&r.who==u.id)),
   bal:q('SELECT id,date,loc,cust,item,pcs,wt,doc,entered_by who,status st,lvl,appr,rej FROM disp_bal WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000',f,t).filter(r=>cv(u,'BAL')||(cc(u,'BAL')&&r.who==u.id)),
-  trf:q("SELECT id,date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,'Transfers' cat,entered_by who,status st,lvl,appr,rej FROM disp_transfers WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000",f,t).filter(r=>cv(u,'Transfers')||(cc(u,'Transfers')&&r.who==u.id)),
+  trf:q("SELECT id,date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,gross,tare,net,'Transfers' cat,entered_by who,status st,lvl,appr,rej FROM disp_transfers WHERE date BETWEEN ? AND ? ORDER BY date DESC,id DESC LIMIT 3000",f,t).filter(r=>cv(u,'Transfers')||(cc(u,'Transfers')&&r.who==u.id)),
   secs:q("SELECT section FROM disp_transfers WHERE COALESCE(section,'')!='' GROUP BY section ORDER BY MAX(id) DESC LIMIT 3").map(r=>r.section),
   tloc:(q1('SELECT from_loc l FROM disp_transfers WHERE entered_by=? ORDER BY id DESC',u.id)||q1('SELECT loc l FROM disp_entries WHERE entered_by=? AND loc IS NOT NULL ORDER BY id DESC',u.id)||{}).l||null}});
 // Transfers between plants. kg: customer, bundles, total weight. pcs: customer, section no, packaging (Bundles/Crate), pcs, weight.
 route('POST','/api/disp/transfer','any',(u,b)=>{gate(u);if(!cc(u,'Transfers'))bad('You cannot enter transfers',403);const date=dt(b.date),fr=lc(b.from),to=lc(b.to);if(fr==to)bad('From and To must be different');
  const unit=b.unit=='pcs'?'pcs':'kg',cust=String(b.cust||'');if(!q1('SELECT 1 x FROM disp_customers WHERE abbr=?',cust))bad('Choose a customer from the list');
- const wt=Math.round(nn(b.qty||0,'Invalid weight')*100)/100;let bun=0,sec=null,pack=null,pcs=0;
+ const wt=Math.round(nn(b.qty||0,'Invalid weight')*100)/100,[g,t,net]=wb(b);let bun=0,sec=null,pack=null,pcs=0;
  if(unit=='kg'){bun=nn(b.bundles||0,'Invalid bundles');if(!(wt>0))bad('Enter the total weight')}
  else{sec=String(b.section||'').trim().slice(0,40);if(!sec)bad('Enter the section no');pack=b.pack=='Crate'?'Crate':'Bundles';pcs=Math.round(nn(b.pcs,'Enter the number of pcs'));if(!(pcs>0))bad('Enter the number of pcs')}
  if(!b.id&&!b.force){const d=q1("SELECT id FROM disp_transfers WHERE date=? AND from_loc=? AND to_loc=? AND cust=? AND unit=? AND bundles=? AND pcs=? AND wt=? AND COALESCE(section,'')=? AND status!='rejected'",date,fr,to,cust,unit,bun,pcs,wt,sec||'');if(d)bad('Already saved: the same transfer is entry #'+d.id+' on this date.',409)}
- if(b.id){const o=own(u,'disp_transfers',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_transfers SET date=?,from_loc=?,to_loc=?,unit=?,cust=?,bundles=?,section=?,pack=?,pcs=?,wt=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,fr,to,unit,cust,bun,sec,pack,pcs,wt,now(),st,st,st,+b.id)}
- else ex('INSERT INTO disp_transfers(date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',date,fr,to,unit,cust,bun,sec,pack,pcs,wt,u.id,now(),newSt('disp'));
+ if(b.id){const o=own(u,'disp_transfers',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_transfers SET date=?,from_loc=?,to_loc=?,unit=?,cust=?,bundles=?,section=?,pack=?,pcs=?,wt=?,gross=?,tare=?,net=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,fr,to,unit,cust,bun,sec,pack,pcs,wt,g,t,net,now(),st,st,st,+b.id)}
+ else ex('INSERT INTO disp_transfers(date,from_loc,to_loc,unit,cust,bundles,section,pack,pcs,wt,gross,tare,net,entered_by,entered_at,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',date,fr,to,unit,cust,bun,sec,pack,pcs,wt,g,t,net,u.id,now(),newSt('disp'));
  audit(u.id,`Transfer ${b.id?'updated':'saved'} ${date} ${fr} to ${to} ${cust} ${unit=='kg'?wt+' kg':pcs+' pcs'}`);nt(u,`Transfer ${b.id?'updated':'entered'}: ${fr} to ${to}`,`${date} · ${cust} · ${unit=='kg'?wt+' kg':pcs+' pcs'}`);return{ok:1}});
 route('POST','/api/disp/entry','any',(u,b)=>{gate(u);const date=dt(b.date);if(!CATS.includes(b.cat))bad('Choose a category');if(!cc(u,b.cat))bad('You cannot enter '+b.cat+' dispatches',403);
  const unit=b.unit=='pcs'?'pcs':'kg',cust=String(b.cust||''),cu=q1('SELECT exec FROM disp_customers WHERE abbr=?',cust);if(!cu)bad('Choose a customer from the list');
  const mx=xv(b.exec)||cu.exec||null,loc=lc(b.loc);
- const qty=nn(b.qty,'Enter the total quantity'),bun=nn(b.bundles||0,'Invalid bundles'),g=nn(b.gross||0,'Invalid gross'),t=nn(b.tare||0,'Invalid tare');
- if(!(qty>0))bad('Enter the total quantity');if(t>g)bad('Tare cannot be more than gross');const net=Math.round((g-t)*100)/100;
+ const qty=nn(b.qty,'Enter the total quantity'),bun=nn(b.bundles||0,'Invalid bundles'),[g,t,net]=wb(b);
+ if(!(qty>0))bad('Enter the total quantity');
  // Double-save guard: same dispatch already on record that day -> ask the user first (force=1 saves anyway).
  if(!b.id&&!b.force){const d=q1("SELECT id FROM disp_entries WHERE date=? AND cat=? AND cust=? AND unit=? AND qty=? AND gross=? AND tare=? AND status!='rejected'",date,b.cat,cust,unit,qty,g,t);if(d)bad('Already saved: the same dispatch is entry #'+d.id+' on this date.',409)}
  if(b.id){const o=own(u,'disp_entries',b.id),st=o.status=='authorized'?o.status:newSt('disp');ex("UPDATE disp_entries SET date=?,loc=?,cat=?,unit=?,cust=?,exec=?,bundles=?,qty=?,gross=?,tare=?,net=?,entered_at=?,status=?,lvl=CASE WHEN ?='authorized' THEN lvl ELSE 0 END,appr=CASE WHEN ?='authorized' THEN appr END,rej=NULL WHERE id=?",date,loc,b.cat,unit,cust,mx,bun,qty,g,t,net,now(),st,st,st,+b.id)}

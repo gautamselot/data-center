@@ -108,5 +108,7 @@ if(!q1("SELECT 1 x FROM kv WHERE k='imp_removed'")){q("SELECT id,mods FROM users
 if(!q1("SELECT 1 x FROM kv WHERE k='disp_acl_1'")){const P='view,create,edit,auth,reject,report',L=[['*',P,['Rajesh Gawai','Sandeep Raut','Mangesh Gawai','Rohidas Rohakle','Shudhodhan Dhadse']],['BAL',P,['Naresh Somvanshi','Ajay Soni','Nitesh Kumar','Rahul Kumar']],['Transfers','view',['Jambre']]],us=q("SELECT id,name,mods FROM users WHERE active=1 AND role!='operator'"),w=x=>String(x||'').toLowerCase().split(/[^a-z]+/).filter(Boolean);
  L.forEach(([res,ps,ns])=>ns.forEach(n=>{const m=us.filter(u=>w(n).every(t=>w(u.name).includes(t)));if(m.length!=1){audit('system','Dispatch access not set for '+n+': '+(m.length?m.length+' accounts match':'no account matches'));return}const u=m[0];
   if(u.mods!=null&&!String(u.mods).split(',').includes('disp'))ex('UPDATE users SET mods=? WHERE id=?',String(u.mods).split(',').filter(Boolean).concat('disp').join(','),u.id);ex("DELETE FROM user_perm WHERE user_id=? AND mod='disp'",u.id);ex("INSERT INTO user_perm VALUES(?,'disp',?,?)",u.id,res,ps);audit('system','Dispatch access set for '+u.name+' ('+u.id+'): '+res+' = '+ps)}));ex("INSERT INTO kv VALUES('disp_acl_1','1')")}
+// Weighbridge on transfers (single-customer truck: required; shared truck: optional).
+{const c=cols('disp_transfers');['gross','tare','net'].forEach(k=>{if(!c.includes(k))ex(`ALTER TABLE disp_transfers ADD COLUMN ${k} REAL NOT NULL DEFAULT 0`)})}
 }
 module.exports=migrate;

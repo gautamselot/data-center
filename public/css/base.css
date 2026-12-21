@@ -23,6 +23,7 @@ h1{font-size:24px;margin:0 0 4px;font-weight:800}h2{font-size:17px;margin:22px 0
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:500}
 .ft td{font-weight:700;background:var(--bg)}
+.tw.dt{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.dt table{font-size:13px}.dt th,.dt td{padding:5px 8px;vertical-align:top}.dt thead th{position:sticky;top:0;background:var(--bg);z-index:2}.dt th.srt{cursor:pointer;user-select:none}.dt td.wr{white-space:normal;min-width:160px;max-width:300px}.dt .btn.s{min-height:0;padding:3px 8px}.dt td .b{white-space:nowrap}
 .tw.cmp table{width:auto}.tw.cmp th,.tw.cmp td{padding:4px 12px 4px 0}.tw.cmp .btn.s{min-height:0;padding:3px 10px}.tw.cmp select{padding:4px 6px}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
 input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
