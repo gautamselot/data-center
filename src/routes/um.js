@@ -1,6 +1,6 @@
 'use strict';
 // User Management (super admin): create or save an account with role, modules, press access and Housing workplaces in one call.
-const {db,q,q1,ex}=require('../db');
+const {q,q1,ex,tx}=require('../db');
 const {PRESSES}=require('../config');
 const {now,audit,hash,uid,rpw,bad}=require('../util');
 const {ALLM,PERMS,DM,legacyPerms}=require('../access');
@@ -8,7 +8,6 @@ const RES={press:()=>PRESSES.map(p=>p[0]),mnt:()=>PRESSES.map(p=>p[0]),disp:()=>
 const {inits}=require('./bulk');
 const {route}=require('../router');
 const HOUSE='Housing',roleOf=x=>x=='admin'?['admin',0]:x=='hod'||x=='asst'?['hod',0]:x=='supervisor'?['operator',1]:['operator',0];
-const tx=fn=>{db.exec('BEGIN');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}};
 const arr=v=>Array.isArray(v)?v:[];
 function apply(id,b,r,sup){
  const mods=[...new Set(arr(b.mods).map(String).filter(m=>ALLM.includes(m)&&(r!='operator'||m=='house')))];
