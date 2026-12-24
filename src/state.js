@@ -1,8 +1,10 @@
 'use strict';
 // What the browser receives from /api/state, shaped per role. pub() = the safe public view of a user.
-const {q}=require('./db');const {F}=require('./config');const {modsOf,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
+const {q}=require('./db');const {F}=require('./config');const {modsOf,can,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
 // pm (permission grid) only for yourself, or for everyone when the super admin asks.
 const pub=(u,full)=>({dg:desig(u),asst:u.asst?1:0,loc:u.loc||'',boss:u.boss||'',...(full?{pm:permsOf(u.id)}:{}),sa:u.super?1:0,dept:u.dept||'',remark:u.remark||'',ph:u.phone||'',lang:u.lang||'en',sup:u.sup?1:0,id:u.id,name:u.name,ini:u.ini,role:u.role,on:u.active,mods:modsOf(u),pr:q('SELECT press FROM hod_press WHERE user_id=?',u.id).map(x=>x.press)});
+// What someone who is not Management sees of OTHER people: no phone (except the MNT team's, for MNT users), access details, or remarks outside their department. mods only says "MNT only", which the screens need.
+const slim=(x,u)=>{const mn=x.mods=='mnt',p=pub(x);return{...p,ph:mn&&can(u,'mnt')?p.ph:'',remark:x.dept&&x.dept==u.dept?p.remark:'',lang:'en',mods:mn?['mnt']:[],pr:[]}};
 // Workplaces: View = all entries there; Create only = your own entries there.
 function opState(u){const asg={},masg={};q('SELECT * FROM op_workplace').forEach(a=>(asg[a.user_id]=asg[a.user_id]||[]).push(a.workplace_id));q('SELECT * FROM op_machine').forEach(a=>(masg[a.user_id]=masg[a.user_id]||[]).push(a.machine_id));const mine=asg[u.id]||[],mm=masg[u.id]||[];
  const P=(w,p)=>has(u,modOfDept(w.dept),w.id,p);let wps=q('SELECT * FROM workplaces ORDER BY pos,id').filter(w=>P(w,'view')||P(w,'create'));const vw=new Set(wps.filter(w=>P(w,'view')).map(w=>w.id));
@@ -20,9 +22,10 @@ function opState(u){const asg={},masg={};q('SELECT * FROM op_workplace').forEach
   fr=q(`SELECT id,date,shift,workplace_id wp,operator op,section sec,unit,cl,pcs,wt,opv,fin FROM flat_rows WHERE workplace_id IN(${L})${sc?fc:oc} ORDER BY date DESC,id LIMIT 1500`,...oa);
   hr=ents.length?q(`SELECT entry_id e,part p,sec,unit,cl,tl,pb,wt,ok,nok,rs,note FROM hc_rows WHERE entry_id IN(${ents.map(e=>e.id).join(',')}) ORDER BY id`):[];
   ag=q(`SELECT *,workplace_id wp,status st FROM hc_age WHERE workplace_id IN(${L})${ac} ORDER BY start_at DESC,id DESC LIMIT 300`,...aa)}
+ if(u.role=='operator'&&!u.sup)[asg,masg].forEach(o=>Object.keys(o).forEach(k=>{if(k!=u.id)delete o[k]}));
  return{depts:q('SELECT name FROM departments ORDER BY name').map(x=>x.name),wps,asg,masg,mm,ents,fr,hr,ag,sec:SECTIONS,hlen:q('SELECT len FROM hc_len ORDER BY len').map(x=>x.len),aset:q('SELECT * FROM hc_aset ORDER BY id'),secwt:q('SELECT * FROM hc_secwt')}}
 const rules=()=>Object.fromEntries(q('SELECT * FROM appr_rule').map(r=>[r.mod,{req:r.req,levels:String(r.levels).split(','),strict:r.strict}]));
-function state(u){const pb=x=>pub(x,!!u.super||x.id==u.id);if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHERE dept=? AND role='operator' ORDER BY rowid",u.dept).map(pb):[];if(!us.some(x=>x.id==u.id))us.unshift(pb(u));return{users:us,dflt:{},tgo:{},ents:{},audit:[],rules:rules(),op:opState(u)}}
+function state(u){const pb=x=>u.role=='admin'||x.id==u.id?pub(x,!!u.super||x.id==u.id):slim(x,u);if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHERE dept=? AND role='operator' ORDER BY rowid",u.dept).map(pb):[];if(!us.some(x=>x.id==u.id))us.unshift(pb(u));return{users:us,dflt:{},tgo:{},ents:{},audit:[],rules:rules(),op:opState(u)}}
  // Press entries only for presses this user may see (View, Create or Reports).
  const pv=new Set(PRESSES.map(p=>p[0]).filter(p=>['view','create','report'].some(k=>has(u,'press',p,k))));
  const users=q('SELECT * FROM users ORDER BY rowid').map(pb),dflt={},tgo={},ents={};
