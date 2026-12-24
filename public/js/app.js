@@ -62,7 +62,7 @@ function entPut(){const d=S.ek;if(!d||d.k!=S.ed+'|'+S.ep)return;S.ek=null;S.dirt
 addEventListener('pagehide',dftSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)dftSave()});
 // App left open past midnight: screens still on the old default date move to the new one. Not while something typed is unsaved.
 function dayRoll(){const n=Date.now(),t=TD,y=YD;if(iso(n)==t||S.dirty)return false;TD=iso(n);YD=iso(n-864e5);const r=(x,k,a,b)=>{if(x&&x[k]==a)x[k]=b},m=x=>x.slice(0,7);
- [[S,'od'],[S.dp,'date'],[S.fd,'date'],[S.fr,'to']].forEach(([x,k])=>r(x,k,t,TD));[[S,'dt'],[S,'ed'],[S.dp,'dd']].forEach(([x,k])=>r(x,k,y,YD));[S,S.dp].forEach(x=>r(x,'mo',m(t),m(TD)));return true}
+ [[S,'od'],[S.dp,'date'],[S.dp,'dd'],[S.fd,'date'],[S.fr,'to']].forEach(([x,k])=>r(x,k,t,TD));[[S,'dt'],[S,'ed']].forEach(([x,k])=>r(x,k,y,YD));[S,S.dp].forEach(x=>r(x,'mo',m(t),m(TD)));return true}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dayRoll()&&S.u)load().then(draw).catch(()=>draw())});
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

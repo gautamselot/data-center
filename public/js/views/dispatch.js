@@ -7,7 +7,7 @@ V.dentry=dShell('Daily dispatches','');
 V.drep=dShell('Cumulative report','');
 V.dcat=dShell('Category report','');
 V.dmst=dShell('Master data','');
-async function dLoad(){const p=dS();p.dd=p.dd||YD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.lf||p.date,p.lt||p.date];
+async function dLoad(){const p=dS();p.dd=p.dd||TD;const r=S.tab=='ddash'?[p.dd.slice(0,8)+'01',p.dd]:/^d(rep|cat)$/.test(S.tab)?[p.mo+'-01',p.mo+'-31']:[p.lf||p.date,p.lt||p.date];
  try{p.m=await api(`/api/disp/data?from=${r[0]}&to=${r[1]}`);dPaint()}catch(e){toast(e.message)}}
 function dPaint(){const el=$('#dex');if(el)el.innerHTML=S.tab=='ddash'?dDash():S.tab=='dmst'?dMst():S.tab=='drep'?dRep():S.tab=='dcat'?dCatV():dEnt()+dList()}
 function dSet(k,v){dS()[k]=v;if(k=='gross'||k=='tare')dNet()}
@@ -162,7 +162,7 @@ const dCatV=()=>{const p=dS(),okc=[...DC,'BAL'].filter(c=>hasP('disp',c,'report'
  return dCtl(1)+dMain()+dTb('Customer-wise',p.rc+' · '+mlab(p.mo),['Customer','Executive','Dispatches','Bundles','Qty (t)','Qty (pcs)','Net WB (t)'],cu)+dTb('Executive-wise',p.rc+' · '+mlab(p.mo),['Executive','Contact','Customers','Dispatches','Bundles','Qty (t)','Qty (pcs)'],ex)};
 // ---- dashboard: chosen date + month to date, counted entries only, categories the user may report on.
 const dFk=x=>(x/1000).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' t',dLn=(l,v)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line)"><small>${l}</small><b>${v}</b></div>`;
-function dDd(v){dS().dd=v||YD;dLoad()}
+function dDd(v){dS().dd=v||TD;dLoad()}
 const dDash=()=>{const p=dS(),d=p.dd,m=dCm(),cs=[...DC,'BAL'].filter(c=>hasP('disp',c,'report')),E=m.ents.filter(r=>cs.includes(r.cat)),B=cs.includes('BAL')?m.bal:[],on=a=>a.filter(r=>r.date==d),
  wt=(e,b)=>dKg(e)+dSum(b,dBw),de=on(E),db=on(B);
  const card=c=>{const bal=c=='BAL',e=bal?[]:E.filter(r=>r.cat==c),b=bal?B:[],x=on(e),y=on(b),pc=dPc(x),
