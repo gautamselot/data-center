@@ -32,11 +32,15 @@ function handle(req,res){const url=req.url.split('?')[0];
  if(!rt){if(req.method=='GET'&&serveStatic(req,res,url))return;return send(res,404,{error:'Not found'})}
  // Cross-site forms and text/plain fetches cannot send JSON, so this also blocks CSRF.
  if(req.method!='GET'&&!/^application\/json/i.test(req.headers['content-type']||''))return send(res,415,{error:'JSON requests only'});
- let body='';req.on('data',c=>{body+=c;if(body.length>(url=='/api/restore'?150e6:url=='/api/requests'?4e6:2e6))req.destroy()});
- req.on('end',()=>{try{let u=null;const ck=(req.headers.cookie||'').match(/dc_session=([a-f0-9]+)/);
-  if(ck)u=q1('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',ck[1],Date.now());
-  if(rt.role&&!u)return send(res,401,{error:'Please sign in'});
-  if(rt.role=='admin'&&u.role!='admin')return send(res,403,{error:'Admins only'});if(rt.role=='super'&&!u.super)return send(res,403,{error:'Super admin only'});
+ // Who is asking, and how much they send, is checked BEFORE the body is read. no() answers and throws the rest of the body away.
+ const max=!rt.role?1e4:url=='/api/restore'?150e6:url=='/api/requests'?4e6:2e6,no=(c,m)=>{send(res,c,{error:m},{Connection:'close'});req.removeAllListeners('data');req.resume()},ck=(req.headers.cookie||'').match(/dc_session=([a-f0-9]+)/),
+  who=()=>ck?q1('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.active=1',ck[1],Date.now()):null;
+ let u;try{u=who()}catch(e){console.error(new Date().toISOString(),req.method,url,e.stack);return no(400,'Server error')}
+ if(rt.role&&!u)return no(401,'Please sign in');
+ if(rt.role=='admin'&&u.role!='admin')return no(403,'Admins only');if(rt.role=='super'&&!u.super)return no(403,'Super admin only');
+ if(+req.headers['content-length']>max)return no(413,'Too much data in one request');
+ let bs=[],n=0;req.on('data',c=>{n+=c.length;if(n>max){bs=null;return no(413,'Too much data in one request')}bs.push(c)});
+ req.on('end',()=>{if(!bs)return;try{const body=Buffer.concat(bs).toString('utf8');bs=null;if(rt.role&&!(u=who()))return send(res,401,{error:'Please sign in'});
   let b={};try{b=body?clean(JSON.parse(body)):{}}catch(e){return send(res,400,{error:'Invalid request'})}if(!b||typeof b!='object')b={};
   // The server listens on 127.0.0.1 only, so requests come through the local proxy. The LAST X-Forwarded-For address is the one the proxy itself added; earlier ones can be made up by the visitor.
   const out={query:new URLSearchParams(req.url.split('?')[1]||''),ip:String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'',token:ck?ck[1]:''};const r=rt.fn(u,b,out);
