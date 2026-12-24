@@ -1,6 +1,6 @@
 'use strict';
 // Health checks for uptime monitors.
-//   GET /api/health       (public)  -> {ok,status,issues}. ok=1 only when EVERY check passes; a warning also gives ok=0 so the monitor alerts you.
+//   GET /api/health       (public)  -> {ok,status,issues}. ok=1 only when EVERY check passes; a warning also gives ok=0 so the monitor alerts you. issues = names only; the details are for the super admin.
 //   GET /api/health/full  (Admin)   -> every check with details, plus raw metrics.
 // Limits are in T as [warn, fail]. Edit them here.
 const fs=require('fs'),os=require('os'),path=require('path');
@@ -35,5 +35,5 @@ function run(){const C=[],M={},add=(name,status,detail)=>C.push({name,status,det
  M.node=process.version;M.platform=os.platform();
  return{status:worst(C.map(c=>c.status)),C,M}}
 route('GET','/api/health',null,()=>{let r;try{r=run()}catch(e){return{ok:0,status:'fail',issues:['Health check crashed']}}
- return{ok:r.status=='ok'?1:0,status:r.status,issues:r.C.filter(c=>c.status!='ok').map(c=>c.name+': '+c.detail),t:new Date().toISOString()}});
+ return{ok:r.status=='ok'?1:0,status:r.status,issues:r.C.filter(c=>c.status!='ok').map(c=>c.name),t:new Date().toISOString()}});
 route('GET','/api/health/full','super',()=>{const r=run();return{status:r.status,checks:r.C,metrics:r.M}});
