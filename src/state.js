@@ -1,6 +1,6 @@
 'use strict';
 // What the browser receives from /api/state, shaped per role. pub() = the safe public view of a user.
-const {q}=require('./db');const {F}=require('./config');const {modsOf,can,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
+const {q,ver}=require('./db');const {F}=require('./config');const {modsOf,can,has,permsOf,desig,modOfDept}=require('./access');const {PRESSES}=require('./config');const SECTIONS=require('./sections');const {brkList}=require('./mnt');
 // pm (permission grid) only for yourself, or for everyone when the super admin asks.
 const pub=(u,full)=>({dg:desig(u),asst:u.asst?1:0,loc:u.loc||'',boss:u.boss||'',...(full?{pm:permsOf(u.id)}:{}),sa:u.super?1:0,dept:u.dept||'',remark:u.remark||'',ph:u.phone||'',lang:u.lang||'en',sup:u.sup?1:0,id:u.id,name:u.name,ini:u.ini,role:u.role,on:u.active,mods:modsOf(u),pr:q('SELECT press FROM hod_press WHERE user_id=?',u.id).map(x=>x.press)});
 // What someone who is not Management sees of OTHER people: no phone (except the MNT team's, for MNT users), access details, or remarks outside their department. mods only says "MNT only", which the screens need.
@@ -25,12 +25,16 @@ function opState(u){const asg={},masg={};q('SELECT * FROM op_workplace').forEach
  if(u.role=='operator'&&!u.sup)[asg,masg].forEach(o=>Object.keys(o).forEach(k=>{if(k!=u.id)delete o[k]}));
  return{depts:q('SELECT name FROM departments ORDER BY name').map(x=>x.name),wps,asg,masg,mm,ents,fr,hr,ag,sec:SECTIONS,hlen:q('SELECT len FROM hc_len ORDER BY len').map(x=>x.len),aset:q('SELECT * FROM hc_aset ORDER BY id'),secwt:q('SELECT * FROM hc_secwt')}}
 const rules=()=>Object.fromEntries(q('SELECT * FROM appr_rule').map(r=>[r.mod,{req:r.req,levels:String(r.levels).split(','),strict:r.strict}]));
-function state(u){const pb=x=>u.role=='admin'||x.id==u.id?pub(x,!!u.super||x.id==u.id):slim(x,u);if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHERE dept=? AND role='operator' ORDER BY rowid",u.dept).map(pb):[];if(!us.some(x=>x.id==u.id))us.unshift(pb(u));return{users:us,dflt:{},tgo:{},ents:{},audit:[],rules:rules(),op:opState(u)}}
- // Press entries only for presses this user may see (View, Create or Reports).
- const pv=new Set(PRESSES.map(p=>p[0]).filter(p=>['view','create','report'].some(k=>has(u,'press',p,k))));
- const users=q('SELECT * FROM users ORDER BY rowid').map(pb),dflt={},tgo={},ents={};
- q('SELECT code,default_target t FROM presses').forEach(p=>dflt[p.code]=p.t);q('SELECT * FROM targets').forEach(t=>tgo[t.date+'|'+t.press]=t.tons);
+// Press history (large) for the presses in ps: built once and kept until an entry changes. ev names that version; a browser that already has it is not sent it again.
+const BOOT=Date.now().toString(36);let EC={v:-1};
+function entsOf(ps){const k=ps.join('-');if(EC.v!=ver.press)EC={v:ver.press};if(EC[k])return EC[k];const pv=new Set(ps),ents={};
  q('SELECT * FROM entry_meta').forEach(m=>{if(pv.has(m.press))ents[m.date+'|'+m.press]={lvl:m.lvl,appr:m.appr||'',rej:m.rej||'',oa:m.off_a,ob:m.off_b,a:{},b:{},rs:{log:m.reason_log||'',brk:m.reason_brk||'',oth:m.reason_oth||'',offa:m.reason_offa||'',offb:m.reason_offb||''},by:m.entered_by,st:m.status}});
  q('SELECT * FROM entries').forEach(r=>{const e=ents[r.date+'|'+r.press];if(!e)return;const o={};F.forEach(k=>o[k]=r[k]);if(r.shift=='A'?e.oa:e.ob){F.forEach(k=>o[k]=0);o.off=1}e[r.shift.toLowerCase()]=o});
- return{users,dflt,tgo,ents,rules:rules(),audit:u.super?q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'):[],op:opState(u),mb:brkList(u)}}
+ return EC[k]=ents}
+function state(u,have){const pb=x=>u.role=='admin'||x.id==u.id?pub(x,!!u.super||x.id==u.id):slim(x,u);if(u.role=='operator'){let us=u.sup?q("SELECT * FROM users WHERE dept=? AND role='operator' ORDER BY rowid",u.dept).map(pb):[];if(!us.some(x=>x.id==u.id))us.unshift(pb(u));return{users:us,dflt:{},tgo:{},ents:{},audit:[],rules:rules(),op:opState(u)}}
+ // Press entries only for presses this user may see (View, Create or Reports).
+ const ps=PRESSES.map(p=>p[0]).filter(p=>['view','create','report'].some(k=>has(u,'press',p,k))),ev=[BOOT,ver.press,...ps].join('-');
+ const users=q('SELECT * FROM users ORDER BY rowid').map(pb),dflt={},tgo={},ents=have==ev?null:entsOf(ps);
+ q('SELECT code,default_target t FROM presses').forEach(p=>dflt[p.code]=p.t);q('SELECT * FROM targets').forEach(t=>tgo[t.date+'|'+t.press]=t.tons);
+ return{users,dflt,tgo,ents,ev,rules:rules(),audit:u.super?q('SELECT at,user_id u,action t FROM audit_log ORDER BY id DESC LIMIT 300'):[],op:opState(u),mb:brkList(u)}}
 module.exports={pub,opState,state};
