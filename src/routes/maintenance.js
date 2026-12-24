@@ -3,11 +3,13 @@
 // Every purge makes a 'prepurge' backup first, so it can be undone by restoring that file (see DEPLOY.md).
 const path=require('path'),fs=require('fs');const {DatabaseSync}=require('node:sqlite');
 const {db,q1,ex}=require('../db');const {audit,bad}=require('../util');
-const {BACKUP_DIR,BACKUP_KEEP,DIR}=require('../config');const {snapshot,list,fileOf,remove}=require('../backup');
+const {BACKUP_DIR,BACKUP_KEEP,DIR}=require('../config');const {snapshot,strip,list,fileOf,remove}=require('../backup');
 const {route}=require('../router');
+const b0=path.basename;
 route('GET','/api/backups','admin',()=>({dir:BACKUP_DIR,keep:BACKUP_KEEP,list:list()}));
 route('POST','/api/backup','admin',u=>{const name=snapshot('manual');audit(u.id,'Backup created '+name);return{name}});
-route('GET','/api/backup/download','admin',(u,b,res)=>{const f=fileOf(res.query.get('name'));if(!f)bad('No such backup',404);res.file=f;res.fileName=path.basename(f);return{}});
+route('GET','/api/backup/download','admin',(u,b,res)=>{const f=fileOf(res.query.get('name'));if(!f)bad('No such backup',404);// Download a cleaned copy: backups made before Dec 2026 still hold sessions.
+ const t=path.join(DIR,'download-'+Date.now()+'.db');try{fs.copyFileSync(f,t);strip(t)}catch(e){fs.rmSync(t,{force:true});throw e}audit(u.id,'Backup downloaded '+b0(f));res.file=t;res.temp=1;res.fileName=b0(f);return{}});
 route('POST','/api/backup/delete','admin',(u,b)=>{if(!remove(b.name))bad('No such backup',404);audit(u.id,'Backup deleted '+b.name);return{ok:1}});
 // ---- restore (GS + MGT): an uploaded backup file or a listed backup. Checked, current data backed up ('prerestore'),
 // then the server exits; db.js swaps the file in at the next start (the service manager restarts it).
