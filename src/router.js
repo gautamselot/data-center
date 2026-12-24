@@ -3,7 +3,7 @@
 // Anything that is not an API route is served from /public (see serveStatic).
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const {q1}=require('./db');const {PRESSES,HC,OVENS,XR}=require('./config');
-const R={},PUBLIC=path.join(__dirname,'..','public'),MC_OK=new Set(['/api/password','/api/me','/api/logout']);
+const R={},PUBLIC=path.join(__dirname,'..','public');
 const route=(m,p,role,fn)=>R[m+' '+p]={role,fn};
 // Security headers on every response. script-src needs 'unsafe-inline' only because the screens use inline onclick handlers.
 const SEC={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Strict-Transport-Security':'max-age=31536000',
