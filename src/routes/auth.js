@@ -17,7 +17,7 @@ route('POST','/api/login',null,(u,b,res)=>{const id=String(b.id||'').trim().toLo
  delete fails[ki];ex('DELETE FROM sessions WHERE expires<?',Date.now());
  const t=crypto.randomBytes(32).toString('hex');ex('INSERT INTO sessions VALUES(?,?,?)',t,x.id,Date.now()+(b.rem?KEEP:DAY));res.cookie=ck(t,b.rem);audit(x.id,'Signed in');return{user:me(x)}});
 // Signs out THIS device only (other devices stay signed in).
-route('POST','/api/logout','any',(u,b,res)=>{ex('DELETE FROM sessions WHERE token=?',res.token||'');res.cookie='dc_session=; HttpOnly; Path=/; Max-Age=0';return{ok:1}});
+route('POST','/api/logout','any',(u,b,res)=>{ex('DELETE FROM sessions WHERE token=?',res.token||'');res.cookie='dc_session=; HttpOnly; Path=/; Max-Age=0';audit(u.id,'Signed out');return{ok:1}});
 // Sign-in tiles. lbl = what the tile shows and fills in: initials for Management, the ID (firstname.lastname) for everyone else.
 route('GET','/api/people',null,()=>({people:q("SELECT ini,CASE WHEN role='admin' AND super=0 THEN ini ELSE id END id,role,super sa FROM users WHERE active=1 ORDER BY rowid")}));
 // Runs on every app open: a remembered session (over a day left) starts its 400 days again.

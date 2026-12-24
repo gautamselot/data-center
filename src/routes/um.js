@@ -27,13 +27,15 @@ function apply(id,b,r,sup){
  ex('DELETE FROM user_perm WHERE user_id=?',id);rows.forEach(([m,rs,ps])=>ex('INSERT INTO user_perm VALUES(?,?,?,?)',id,m,rs,ps));
  if(b.boss!==undefined){const bo=String(b.boss||'');if(bo&&(bo==id||!q1('SELECT 1 x FROM users WHERE id=?',bo)))bad('Choose who this person reports to from the list');ex('UPDATE users SET boss=? WHERE id=?',bo||null,id)}
  return{mods,pr:pr2,wp:wp2,n:rows.length}}
+// Permissions as text for the audit log: "press P9: view,create; ..."
+const pt=id=>q('SELECT mod,res,perms FROM user_perm WHERE user_id=? ORDER BY mod,res',id).map(r=>`${r.mod} ${r.res}: ${r.perms}`).join('; ')||'none';
 const nm=b=>String(b.name||'').trim().replace(/\s+/g,' ');
 route('POST','/api/um/create','super',(u,b)=>{const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=?',n.toLowerCase()))bad('A user with this name already exists');
  const[r,sup]=roleOf(b.role),id=uid(n),ini=inits(n),pw=rpw();
  tx(()=>{ex('INSERT INTO users(id,name,ini,role,pw_hash,active,created_at) VALUES(?,?,?,?,?,1,?)',id,n,ini,r,hash(pw),now());apply(id,b,r,sup)});
- audit(u.id,`Created account ${id} (${b.role})`);return{id,ini,password:pw}});
+ audit(u.id,`Created account ${id} (${b.role}). Permissions: ${pt(id)}`);return{id,ini,password:pw}});
 route('POST','/api/um/save','super',(u,b)=>{const t=q1('SELECT * FROM users WHERE id=?',b.id);if(!t)bad('No such user',404);
  const n=nm(b);if(!n)bad('Enter a name');if(q1('SELECT 1 x FROM users WHERE lower(name)=? AND id<>?',n.toLowerCase(),t.id))bad('A user with this name already exists');
  if(t.super&&b.role!='admin')bad('The super admin must stay Management',403);
- const[r,sup]=roleOf(b.role);const o=tx(()=>{ex('UPDATE users SET name=? WHERE id=?',n,t.id);return apply(t.id,b,r,sup)});
- audit(u.id,`Saved ${t.id}: ${b.role}; modules ${o.mods.join(',')||'none'}; presses ${o.pr.join(',')||'none'}; workplaces ${o.wp.length}; ${o.n} permission rows${b.boss!==undefined?'; reports to '+(b.boss||'nobody'):''}`);return{ok:1}});
+ const[r,sup]=roleOf(b.role),p0=pt(t.id);const o=tx(()=>{ex('UPDATE users SET name=? WHERE id=?',n,t.id);return apply(t.id,b,r,sup)});
+ audit(u.id,`Saved ${t.id}: ${b.role}; modules ${o.mods.join(',')||'none'}; presses ${o.pr.join(',')||'none'}; workplaces ${o.wp.length}; ${o.n} permission rows${b.boss!==undefined?'; reports to '+(b.boss||'nobody'):''}`);const p1=pt(t.id);if(p0!=p1)audit(u.id,`Permissions of ${t.id} changed from [${p0}] to [${p1}]`);return{ok:1}});
