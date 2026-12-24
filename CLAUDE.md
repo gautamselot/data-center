@@ -19,13 +19,13 @@ Data Center is a factory web app for press production entry, reports, operator d
 - `npm start` / `node server.js` / `start.bat`: runs the server normally. `start-all.bat` also starts a tunnel for phone access.
 - App URL: http://localhost:3000. Users sign in with their initials. A new database is seeded with the passwords in `src/config.js`; accounts created or reset in the app get a random one.
 - Env vars: `PORT` (default 3000), `DATA_DIR` (default `./data`), `BACKUP_KEEP` (default 14).
-- The repo has **no test suite, linter, or build**. To verify a change, run the server and use the app. The manual regression checklist is in `DataCenter Documentation/10 - Developer Change Guide.md`.
+- `npm test`: main flows and security tests (Node's built-in runner, temporary database). There is **no linter or build**. Also run the server and use the app to verify a change. The manual regression checklist is in `DataCenter Documentation/10 - Developer Change Guide.md`.
 - Changes under `public/` need only a browser refresh. Changes under `src/` need a server restart.
 
 ## Architecture
 A single Node process serves a JSON API and static files from `public/`, backed by `data/datacenter.db` (SQLite in WAL mode). Only one server instance should open a given database file.
 
-**Startup** (`src/server.js`): `migrate()` → `seed()` → `require('./routes')` (route files register themselves) → `backup.schedule()` (daily automatic backup) → listen on `0.0.0.0`.
+**Startup** (`src/server.js`): `migrate()` → `seed()` → `require('./routes')` (route files register themselves) → `backup.schedule()` (daily automatic backup) → listen on `127.0.0.1` (Caddy is in front).
 
 **Backend (`src/`)**
 - `router.js` is a custom router, not Express. A route is registered as `route(METHOD, path, role, (user, body, res) => result)`, and matching is on the exact path. `role` can be `null` (public), `'any'` (signed in), `'admin'` (`user.role=='admin'`), or `'super'` (`user.super`, i.e. the GS super admin). Handlers do finer checks themselves, such as department, press access, and management via `src/access.js`. To return an HTTP error, throw `bad('msg', status)`. Sessions use the `dc_session` cookie.

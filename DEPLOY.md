@@ -6,10 +6,8 @@ The app is one Node.js process plus one database file (`data/datacenter.db`). An
 1. **Install Node.js 22 LTS** (installer from nodejs.org, keep "Add to PATH"). Check: `node -v` shows 22.13 or higher.
 2. **Copy the project to a LOCAL drive**, for example `D:\DataCenter`. Do not run it from a network share, OneDrive or Google Drive: SQLite databases get corrupted there.
 3. **Bring your existing data**: stop the laptop server, copy the laptop's `data` folder into `D:\DataCenter\data`. (Skip this to start empty.)
-4. **Test it**: open a terminal in `D:\DataCenter`, run `node server.js`, then open `http://SERVER-IP:3000` from another PC.
-5. **Open the firewall** (admin terminal):
-   `netsh advfirewall firewall add rule name="Data Center" dir=in action=allow protocol=TCP localport=3000`
-   If port 3000 is already used on that server, pick another: edit `tools\run-forever.bat` and remove `rem` before `set PORT=...`.
+4. **Test it**: open a terminal in `D:\DataCenter`, run `node server.js`, then open `http://localhost:3000` on the server.
+5. **Do not open port 3000 in the firewall.** The app answers only on the server itself; phones reach it through the HTTPS reverse proxy (see C). If port 3000 is already used on that server, set the `PORT` environment variable.
 6. **Run it at startup and restart it if it crashes** (admin terminal):
    `schtasks /Create /TN "DataCenter" /TR "D:\DataCenter\tools\run-forever.bat" /SC ONSTART /RU SYSTEM /F`
    Start it now: `schtasks /Run /TN "DataCenter"`. Logs: `D:\DataCenter\logs\server.log`.
@@ -42,7 +40,7 @@ Give the app its **own host name or port** (for example `datacenter.yourcompany.
 - **nginx**: `location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }`
 - **IIS**: install URL Rewrite and Application Request Routing, add a reverse-proxy rule to `http://localhost:3000/{R:1}`, and allow the server variable `HTTP_X_FORWARDED_PROTO` set to `https`.
 With `X-Forwarded-Proto: https` the app marks its sign-in cookie Secure automatically.
-- **Caddy**: `reverse_proxy 127.0.0.1:3000`. Caddy has no request body limit by default. If you set `request_body { max_size ... }`, keep it at least `200MB`: `/api/restore` takes up to 150 MB.
+- **Caddy**: `reverse_proxy 127.0.0.1:3000`. The sign-in limit uses the visitor address Caddy adds to `X-Forwarded-For` (Caddy does this by default). Caddy has no request body limit by default. If you set `request_body { max_size ... }`, keep it at least `200MB`: `/api/restore` takes up to 150 MB.
 
 ## D. Environment settings (optional)
 `PORT` (default 3000), `DATA_DIR` (keep the database on another drive), `BACKUP_KEEP` (automatic daily backups kept, default 14).
@@ -61,7 +59,7 @@ Stop it (`schtasks /End /TN "DataCenter"` and end the node.exe process), copy ov
 ## G. Restore
 1. Stop the server.
 2. Copy the backup you want to `data\datacenter.db` (replace the old file) and **delete** `data\datacenter.db-wal` and `data\datacenter.db-shm` if they exist.
-3. Start the server. Everything entered after that backup was made is gone, so pick the newest good one.
+3. Start the server. Backups hold no sign-ins, so everyone signs in again. Everything entered after that backup was made is gone, so pick the newest good one.
 To undo a purge, restore the "Before purge" backup made just before it.
 
 ## H. Purge

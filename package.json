@@ -5,7 +5,8 @@
   "description": "Data Center: press production + operator entry. Local backend (Node 22.13+, built-in SQLite, zero dependencies).",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test"
   },
   "engines": { "node": ">=22.13" }
 }
