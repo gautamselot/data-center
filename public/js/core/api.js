@@ -4,7 +4,7 @@
 const API_IN={};
 function api(p,b){if(b===undefined)return apiSend(p);const k=p+'|'+JSON.stringify(b);if(k.length>2e5)return apiSend(p,b);if(API_IN[k])return API_IN[k];
  const pr=API_IN[k]=apiSend(p,b);pr.then(()=>setTimeout(()=>delete API_IN[k],1000),()=>delete API_IN[k]);return pr}
-async function apiSend(p,b){const r=await fetch(p,{method:b===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).catch(()=>{throw new Error('No connection. Check the network and try again.')});const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==401&&S.u){S.u=null;draw()}throw new Error(j.error||(r.status>=500?'The server is not responding. Try again in a minute.':'Request failed'))}return j}
+async function apiSend(p,b){const r=await fetch(p,{method:b===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).catch(()=>{throw new Error('No connection. Check the network and try again.')});const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==401&&S.u){S.last=S.u.id;S.u=null;draw()}throw new Error(j.error||(r.status>=500?'The server is not responding. Try again in a minute.':'Request failed'))}return j}
 // run(): the tapped button is disabled and shows it is working until the action ends, so it cannot fire twice.
 const run=async f=>{const t=window.event&&window.event.target,bt=t&&t.closest?t.closest('button'):null,own=bt&&!bt.disabled;if(own){bt.disabled=true;bt.setAttribute('aria-busy','true')}
  try{await f()}catch(e){toast(e.message)}finally{if(own){bt.disabled=false;bt.removeAttribute('aria-busy')}}};
