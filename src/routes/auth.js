@@ -9,11 +9,11 @@ const {route}=require('../router');
 const fails={},WIN=3e5,DAY=864e5,KEEP=400*DAY;// 400 days = the longest cookie browsers allow
 const ck=(t,keep)=>`dc_session=${t}; HttpOnly; SameSite=Lax; Path=/${keep?'; Max-Age='+KEEP/1000:''}`;
 const hit=k=>{const f=fails[k];return f&&Date.now()-f.t<WIN?f.n:0};
-const bump=k=>{if(Object.keys(fails).length>5000)for(const x in fails)if(!hit(x))delete fails[x];fails[k]={n:hit(k)+1,t:Date.now()}};
+const bump=k=>{if(Object.keys(fails).length>5000)for(const x in fails)if(!hit(x))delete fails[x];const n=hit(k);fails[k]={n:n+1,t:n?fails[k].t:Date.now()}};
 const me=x=>({...pub(x,1),mc:0});
-route('POST','/api/login',null,(u,b,res)=>{const id=String(b.id||'').trim().toLowerCase(),ki='u:'+id,kp='p:'+res.ip;
+route('POST','/api/login',null,(u,b,res)=>{const id=String(b.id||'').trim().toLowerCase(),x=q1("SELECT * FROM users WHERE lower(id)=? OR lower(ini)=?",id,id),ki='u:'+(x?x.id:id.slice(0,60)),kp='p:'+res.ip;
  if(hit(ki)>=5||hit(kp)>=20)bad('Too many attempts. Wait 5 minutes.',429);
- const x=q1("SELECT * FROM users WHERE lower(id)=? OR lower(ini)=?",id,id);if(!x||!x.active||!check(String(b.pw||''),x.pw_hash)){bump(ki);bump(kp);if(x)audit(x.id,'Failed sign-in');bad('ID or password is incorrect, or the account is inactive.',401)}
+ if(!x||!x.active||!check(String(b.pw||''),x.pw_hash)){bump(ki);bump(kp);if(x)audit(x.id,'Failed sign-in');bad('ID or password is incorrect, or the account is inactive.',401)}
  delete fails[ki];ex('DELETE FROM sessions WHERE expires<?',Date.now());
  const t=crypto.randomBytes(32).toString('hex');ex('INSERT INTO sessions VALUES(?,?,?)',t,x.id,Date.now()+(b.rem?KEEP:DAY));res.cookie=ck(t,b.rem);audit(x.id,'Signed in');return{user:me(x)}});
 // Signs out THIS device only (other devices stay signed in).

@@ -38,8 +38,8 @@ function handle(req,res){const url=req.url.split('?')[0];
   if(rt.role&&!u)return send(res,401,{error:'Please sign in'});
   if(rt.role=='admin'&&u.role!='admin')return send(res,403,{error:'Admins only'});if(rt.role=='super'&&!u.super)return send(res,403,{error:'Super admin only'});
   let b={};try{b=body?clean(JSON.parse(body)):{}}catch(e){return send(res,400,{error:'Invalid request'})}if(!b||typeof b!='object')b={};
-  // The server listens on 127.0.0.1 only, so cf-connecting-ip can only come from the local Cloudflare tunnel.
-  const out={query:new URLSearchParams(req.url.split('?')[1]||''),ip:String(req.headers['cf-connecting-ip']||req.socket.remoteAddress||''),token:ck?ck[1]:''};const r=rt.fn(u,b,out);
+  // The server listens on 127.0.0.1 only, so requests come through the local proxy. The LAST X-Forwarded-For address is the one the proxy itself added; earlier ones can be made up by the visitor.
+  const out={query:new URLSearchParams(req.url.split('?')[1]||''),ip:String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'',token:ck?ck[1]:''};const r=rt.fn(u,b,out);
   if(out.file){res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+out.fileName+'"','Cache-Control':'no-store',...SEC});const s=fs.createReadStream(out.file);res.on('close',()=>{s.destroy();if(out.temp)fs.rm(out.file,{force:true},()=>{})});s.on('error',()=>res.destroy());return s.pipe(res)}
   send(res,200,r,out.cookie?{'Set-Cookie':out.cookie+(req.headers['x-forwarded-proto']=='https'?'; Secure':'')}:{})}
   catch(e){if(e.c)return send(res,e.c,{error:e.m});const m=String(e.message||e);console.error(new Date().toISOString(),req.method,url,e.stack||m);send(res,400,{error:/CHECK constraint/.test(m)?'Rejected by the database rules':'Server error'})}})}
