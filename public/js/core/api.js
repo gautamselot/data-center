@@ -1,4 +1,4 @@
-// Talking to the server: api(path,body), run(fn) (shows errors as a toast), load() (refreshes all data).
+// Talking to the server: api(path,body), run(fn) (shows errors as a toast), load() (refreshes all data; S.ev = version of the press history already here, so the server skips it when unchanged).
 // Double-tap guard for the whole app: the same POST (url + body) while it is running, or within 1 s after it succeeded,
 // gets the first one's result instead of being sent again. Failed requests can be retried at once.
 const API_IN={};
@@ -8,4 +8,4 @@ async function apiSend(p,b){const r=await fetch(p,{method:b===undefined?'GET':'P
 // run(): the tapped button is disabled and shows it is working until the action ends, so it cannot fire twice.
 const run=async f=>{const t=window.event&&window.event.target,bt=t&&t.closest?t.closest('button'):null,own=bt&&!bt.disabled;if(own){bt.disabled=true;bt.setAttribute('aria-busy','true')}
  try{await f()}catch(e){toast(e.message)}finally{if(own){bt.disabled=false;bt.removeAttribute('aria-busy')}}};
-async function load(p){const s=await(p||api('/api/state'));U=s.users;S.ents=s.ents;S.tgo=s.tgo;S.dflt=s.dflt;S.audit=s.audit;S.rules=s.rules||{};Object.keys(S.ents).forEach(k=>S.ents[k].p=k.split('|')[1]);S.op=s.op||{depts:[],wps:[],asg:{},ents:[]};S.mb=s.mb||[];if(S.u)S.u=U.find(x=>x.id==S.u.id)||S.u}
+async function load(p){const s=await(p||api('/api/state'+(S.ev?'?ev='+S.ev:'')));U=s.users;if(s.ents)S.ents=s.ents;S.ev=s.ev;S.tgo=s.tgo;S.dflt=s.dflt;S.audit=s.audit;S.rules=s.rules||{};Object.keys(S.ents).forEach(k=>S.ents[k].p=k.split('|')[1]);S.op=s.op||{depts:[],wps:[],asg:{},ents:[]};S.mb=s.mb||[];if(S.u)S.u=U.find(x=>x.id==S.u.id)||S.u}
