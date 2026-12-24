@@ -34,7 +34,7 @@ function draw(){
  $('#sub').innerHTML=ag&&ag.subs.length>1?ag.subs.map(([k,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${l}</button>`).join(''):'';
  document.documentElement.style.setProperty('--mc',(MODS.find(m=>ag&&m[0]==ag.k)||[])[3]||'var(--acc)');// department colour for the active nav and sub-nav tabs
  document.querySelectorAll('#nav .on,#sub .on').forEach(b=>b.scrollIntoView({inline:'center',block:'nearest'}));
- $('#app').innerHTML=vw(S.tab);if(S.tab=='entry'){['A','B'].forEach(s=>{const c=$('#off'+s);if(c&&c.checked)offchg(s)});calc()}if(S.tab=='db')loadDb();if(S.tab=='maint')loadBk();if(S.tab=='req')loadRq();if(/^d(dash|entry|rep|cat|mst)$/.test(S.tab))dLoad();hiFont();hiApply();
+ $('#app').innerHTML=vw(S.tab);if(S.tab=='entry'){entPut();['A','B'].forEach(s=>{const c=$('#off'+s);if(c&&c.checked)offchg(s)});calc()}if(S.tab=='db')loadDb();if(S.tab=='maint')loadBk();if(S.tab=='req')loadRq();if(/^d(dash|entry|rep|cat|mst)$/.test(S.tab))dLoad();hiFont();hiApply();
 }
 function lgEye(b){const i=$('#lp'),s=i.type=='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show'}
 function show(h){$('#mbody').innerHTML=h;$('#modal').style.display='flex'}
@@ -45,10 +45,20 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#modal').style.display=='f
 function creds(u,p){show(`<b>Login details</b><p class="sub" style="margin-top:6px">Share these now. The password is not shown again. The person must set a new password at first sign-in.</p><div class="card" style="text-align:left">ID: <b>${u.id}</b>${u.ini?' (or '+u.ini+')':''}<br>Password: <b>${p}</b></div>`)}
 function pwForm(){show(`<b>Change password</b>${S.pend?'<p class="sub" style="margin-top:6px">Set a new password to continue.</p>':''}<label style="text-align:left">New password (8 or more characters)</label><input id="np" type="password" autocomplete="new-password"><button class="btn w" onclick="chPw()">Save password</button>`)}
 async function refreshApp(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(_){}location.replace(location.pathname+'?r='+Date.now())}
-async function init(){try{const st=api('/api/state');st.catch(()=>{});const m=await api('/api/me');if(m.user.mc)throw 0;S.u=m.user;await load(st);S.tab=tabsOf(S.u)[0][0];pushSync();nLoad().then(()=>{if(/[?&]bell=1/.test(location.search)){history.replaceState(null,'','/');menu('n')}})}catch(e){S.u=null}draw();dPend()}
+async function init(){try{const st=api('/api/state');st.catch(()=>{});const m=await api('/api/me');if(m.user.mc)throw 0;S.u=m.user;await load(st);dftLoad();S.tab=tabsOf(S.u)[0][0];pushSync();nLoad().then(()=>{if(/[?&]bell=1/.test(location.search)){history.replaceState(null,'','/');menu('n')}})}catch(e){S.u=null}draw();dPend()}
 function login(){const id=$('#lu').value.trim();if(!id){S.err='Choose or type your ID.';draw();return}
- run(async()=>{try{const j=await api('/api/login',{id,pw:$('#lp').value,rem:$('#lr').checked});try{localStorage.setItem('dc_last',id)}catch(_){}S.err='';if(S.last&&S.last!=j.user.id)sReset();if(j.user.mc){S.pend=j.user;draw();pwForm();return}S.u=j.user;await load();pushSync();nLoad();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw();dPend()}catch(e){S.err=e.message;draw()}})}
-function logout(){run(async()=>{if(pushOk()&&Notification.permission=='granted')await pushOff(1);await api('/api/logout',{});sReset();draw()})}
+ run(async()=>{try{const j=await api('/api/login',{id,pw:$('#lp').value,rem:$('#lr').checked});try{localStorage.setItem('dc_last',id)}catch(_){}S.err='';if(S.last&&S.last!=j.user.id)sReset();if(j.user.mc){S.pend=j.user;draw();pwForm();return}S.u=j.user;await load();pushSync();nLoad();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;dftLoad();draw();dPend()}catch(e){S.err=e.message;draw()}})}
+function logout(){run(async()=>{if(pushOk()&&Notification.permission=='granted')await pushOff(1);await api('/api/logout',{});dftClear();sReset();draw()})}
 function chPw(){const v=$('#np').value;if(v.length<8)return toast('Use at least 8 characters');run(async()=>{await api('/api/password',{pw:v});$('#modal').style.display='none';if(S.pend){S.u=S.pend;S.u.mc=0;S.pend=null;await load();pushSync();nLoad();S.tab=tabsOf(S.u)[0][0];S.ep=S.u.role=='admin'?'P10':S.u.pr[0]||'P10';S.rp=S.ep;draw();dPend()}toast('Password changed')})}
+// DRAFTS: typing that is not saved yet survives a lost session, a closed app or a dead battery. Kept on this phone only, for the same person and the same day; removed on save, on leaving the screen and on sign-out.
+document.addEventListener('input',e=>{if(S.u&&e.target.closest('#app')&&!/^(date|month|search)$/.test(e.target.type))S.dirty=1});
+const entIn=()=>[...document.querySelectorAll('#app .et input,#app .et select,#app #bt,#app [id^=rs_],#app [id^=rx_]')].filter(e=>e.id);
+function dftSave(){if(!S.u||!S.dirty)return;const t=S.tab,k=(...a)=>Object.fromEntries(a.map(x=>[x,S[x]])),d=t=='entry'?{ed:S.ed,ep:S.ep,ek:{k:S.ed+'|'+S.ep,v:Object.fromEntries(entIn().map(e=>[e.id,e.type=='checkbox'?e.checked:e.value]))}}:/^hw/.test(t)?k('hc','ag','od','os','ot','om'):t=='dentry'?{dp:{...S.dp,m:{cust:[],items:[],execs:[],ents:[],bal:[]}}}:/^(fentry|flog)$/.test(t)?k('fd'):0;
+ if(d)try{localStorage.setItem('dc_draft',JSON.stringify({u:S.u.id,day:TD,d}))}catch(_){}}
+function dftClear(){S.dirty=S.dft=0;S.ek=null;try{localStorage.removeItem('dc_draft')}catch(_){}}
+function dftLoad(){try{const x=JSON.parse(localStorage.getItem('dc_draft'));if(!x)return;if(x.u!=S.u.id||x.day!=TD)return dftClear();Object.assign(S,x.d);S.dft=1}catch(_){}}
+// Press entry form: its values live only in the page, so they are put back when that date and press is drawn.
+function entPut(){const d=S.ek;if(!d||d.k!=S.ed+'|'+S.ep)return;S.ek=null;S.dirty=1;entIn().forEach(e=>{if(e.disabled||!(e.id in d.v))return;if(e.type=='checkbox')e.checked=d.v[e.id];else e.value=d.v[e.id]});['A','B'].forEach(s=>{if($('#rs_off'+s.toLowerCase()))offrChg(s)})}
+addEventListener('pagehide',dftSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)dftSave()});
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

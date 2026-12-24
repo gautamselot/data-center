@@ -23,7 +23,7 @@ V.fentry=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)re
  ${fs.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><small class="sub" style="align-self:center">Saved furnaces:</small>${ch}</div>`:''}${f.fur?fdBy(f.ex):''}</div>
  <div class="card"><div class="tw"><table><tr><th>Details</th>${[1,2,3,4,5,6].map(n=>`<th>${n}</th>`).join('')}<th>Total</th></tr>${FDR.map(row).join('')}${ps('pa','Persons - A')}${ps('pb','Persons - B')}</table></div>
  ${ro?'':`<button class="btn" style="margin-top:12px" onclick="fdSave()">Save</button>`}</div>`};
-function fdSave(){const f=fdS();if(!f.fur)return toast('Enter the furnace');run(async()=>{await api('/api/found/entry',{date:f.date,furnace:f.fur,cols:f.cols,pa:f.pa,pb:f.pb});f.ld='';toast('Saved');draw()})}
+function fdSave(){const f=fdS();if(!f.fur)return toast('Enter the furnace');run(async()=>{await api('/api/found/entry',{date:f.date,furnace:f.fur,cols:f.cols,pa:f.pa,pb:f.pb});dftClear();f.ld='';toast('Saved');draw()})}
 V.flog=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)return `<h1>Log stock add</h1><div class="card">${fdDate()}<p class="sub">Loading…</p></div>`;
  const z=f.sz,pk=[['s8','8"'],['s5','5"']].map(([k,l])=>`<button type="button" class="oe-ch ${z==k?'on':''}" onclick="fdS().sz='${k}';draw()">${l} logs</button>`).join('');
  if(!z)return `<h1>Log stock add</h1><div class="card"><p class="sub" style="margin-top:0">Choose the log size</p><div style="display:flex;gap:6px;flex-wrap:wrap">${pk}</div></div>`;
@@ -32,7 +32,7 @@ V.flog=()=>{const f=fdS(),ro=!hasP('found','*','create');fdLoad();if(!f.day)retu
  <tr><td colspan="6" style="text-align:right"><b>Total ${sz.replace('"',' Inch')}</b></td><td id="fs-${s}pcs"><b>${fdF(fdSum(f.st[s],'pcs'))}</b></td><td id="fs-${s}qty"><b>${fdF(fdSum(f.st[s],'qty'))}</b></td></tr></table></div></div>`;
  return `<h1>Log stock add</h1><div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${pk}</div>${fdDate()}${fdBy(f.sx)}</div>${z=='s8'?sec('s8','8"','QTY'):sec('s5','5"','Stock')}
  ${ro?'':`<button class="btn" onclick="fdSave2()">Save</button>`}`};
-function fdSave2(){const f=fdS();run(async()=>{await api('/api/found/stock',{date:f.date,rows:f.st});f.ld='';toast('Saved');draw()})}
+function fdSave2(){const f=fdS();run(async()=>{await api('/api/found/stock',{date:f.date,rows:f.st});dftClear();f.ld='';toast('Saved');draw()})}
 // Dashboard: totals for the chosen period from /api/found/range, then day by day.
 const fbS=()=>S.fb=S.fb||{n:7,ld:'',d:null};
 function fbLoad(){const b=fbS(),fr=iso(Date.now()-(b.n-1)*864e5),k=fr+b.n;if(b.ld==k)return;b.ld=k;b.d=null;api(`/api/found/range?from=${fr}&to=${TD}`).then(j=>{if(b.ld==k){b.d=j;draw()}}).catch(e=>{b.ld='';toast(e.message)})}

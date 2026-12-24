@@ -30,7 +30,7 @@ function dLr(k,v){const p=dS();if(!v)return;p[k]=v;p.lf=p.lf||p.date;p.lt=p.lt||
 function dMo(v){const p=dS();p.mo=v||p.mo;dLoad()}
 function dMoStep(n){const p=dS(),[y,m]=p.mo.split('-').map(Number);p.mo=iso(new Date(y,m-1+n,1)).slice(0,7);dLoad()}
 function dRc(v){dS().rc=v;dPaint()}
-function dClear(){Object.assign(dS(),{section:'',pack:'Bundles',pcs:'',id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
+function dClear(){dftClear();Object.assign(dS(),{section:'',pack:'Bundles',pcs:'',id:0,exec:'',cust:'',bundles:'',qty:'',gross:'',tare:'',doc:'',lines:[],eids:[],pick:false})}
 // BAL weight of a row: the weight entered, else pcs × the item's weight per pc from Master data.
 const dBw=r=>+r.wt||R2((+r.pcs||0)*(+((dS().m.items.find(i=>i.name==r.item)||{}).wt)||0));
 const dSum=(a,f)=>a.reduce((x,r)=>x+(+f(r)||0),0),dKg=a=>R2(dSum(a.filter(r=>r.unit=='kg'),r=>r.qty)),dPc=a=>R2(dSum(a.filter(r=>r.unit=='pcs'),r=>r.qty)),

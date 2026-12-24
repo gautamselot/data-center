@@ -27,7 +27,7 @@ const GRP=u=>{const has=m=>(u.mods||[]).includes(m),mg=hasP('house','*','master'
   x('req','Requests',[['req','Requests']],u.role=='admin');x('mnt','MNT',[['mbd','Breakdowns']],mo);
  return g};
 const tabsOf=u=>{const l=GRP(u).filter(g=>g.on).flatMap(g=>g.subs);return isMnt(u)?l:u.role!='operator'?[['home','Home'],...l]:l.length?l:[['home','Home']]};
-const go=t=>{if(S.u&&(t=='acct'||tabsOf(S.u).some(x=>x[0]==t))){S.tab=t;draw();$('#app').scrollTop=0}};
+const go=t=>{if(S.u&&(t=='acct'||tabsOf(S.u).some(x=>x[0]==t))){if(S.dirty)dftClear();S.tab=t;draw();$('#app').scrollTop=0}};
 const vw=t=>{if(t=='repp')return V.rep();if(t=='repc')return V.crep();return /^hw\d+$/.test(t)?V.hw(+t.slice(2)):V[t]()};
 // Header pop-ups: bell (notifications list; opening it marks them read) and account menu.
 function menu(k){const p=$('#pop');if(!p.hidden&&p.dataset.k==k){p.hidden=true;return}p.dataset.k=k;
