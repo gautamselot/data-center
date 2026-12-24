@@ -80,7 +80,7 @@ function seed() {
     const pl = l => PRESSES.filter(p => l.includes(String(p[1]).toUpperCase())).map(p => p[0]);
     db.exec('BEGIN');
     try {
-      [['Datta Ayyer', '9552528372', ['SUPA']], ['Anil Singh', '9552521180', ['SUPA', 'BHALWANI']], ['Jaynarayan Yadav', '9552521509', ['BHALWANI']]].forEach(([n, ph, l]) => {
+      [['Datta Ayyer', null, ['SUPA']], ['Anil Singh', null, ['SUPA', 'BHALWANI']], ['Jaynarayan Yadav', null, ['BHALWANI']]].forEach(([n, ph, l]) => {
         if (q1('SELECT 1 x FROM users WHERE lower(name)=?', n.toLowerCase())) return;
         const id = uid(n);
         ex("INSERT INTO users(id,name,ini,role,pw_hash,active,created_at,mods,phone,must_change) VALUES(?,?,?,'hod',?,1,?,'mnt',?,0)", id, n, inits(n), hash(pwFor('hod')), now(), ph);
