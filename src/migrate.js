@@ -123,5 +123,9 @@ ex("INSERT OR IGNORE INTO workplaces(dept,name) SELECT 'Housing','Twist' WHERE E
 // Machine assignments (many people per machine, many machines per person). Ageing ovens are the Ageing workplace's machines.
 db.exec('CREATE TABLE IF NOT EXISTS op_machine(user_id TEXT NOT NULL,machine_id INTEGER NOT NULL,PRIMARY KEY(user_id,machine_id))');
 {const a=q1("SELECT id FROM workplaces WHERE dept='Housing' AND name='Ageing'");if(a&&!q1('SELECT 1 x FROM machines WHERE workplace_id=?',a.id))['P10','P9','P6'].forEach(n=>ex('INSERT OR IGNORE INTO machines(workplace_id,name) VALUES(?,?)',a.id,n))}
+// Once (2026-12-25): Ajay Soni only views and authorizes dispatches. Without create he is not dispatch staff, so no pending reminders (dispremind.js).
+if(!q1("SELECT 1 x FROM kv WHERE k='disp_acl_2'")){const{setPerm}=require('./access'),r=q("SELECT res FROM user_perm WHERE user_id='ajay.soni' AND mod='disp'");
+ r.forEach(x=>['create','edit'].forEach(p=>setPerm('ajay.soni','disp',x.res,p,false)));ex("DELETE FROM notifs WHERE user_id='ajay.soni' AND tag='dr'");
+ if(r.length)audit('system','Dispatch access for ajay.soni: create and edit removed (view and authorize only)');ex("INSERT INTO kv VALUES('disp_acl_2','1')")}
 }
 module.exports=migrate;
